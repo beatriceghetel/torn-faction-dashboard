@@ -1,0 +1,1958 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Torn Faction Manager · War Payouts</title>
+<style>
+/* Layout: settings column on the left, ledger table on the right; stacks on phones. */
+:root {
+  --bg: #eef1f0;
+  --panel: #fbfcfb;
+  --ink: #17211f;
+  --muted: #5d6b67;
+  --line: #d3dbd8;
+  --accent: #1f6f5c;
+  --accent-ink: #ffffff;
+  --war: #b5472f;
+  --chain: #2f6fa8;
+  --assist: #b88a1c;
+  --outside: #6a58a8;
+  --bad: #b3261e;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121817;
+    --panel: #1a2220;
+    --ink: #e5ece9;
+    --muted: #92a39d;
+    --line: #2f3b38;
+    --accent: #4fb89c;
+    --accent-ink: #0c1412;
+    --war: #e07a62;
+    --chain: #6aa6dc;
+    --assist: #e0b64a;
+    --outside: #a898e6;
+    --bad: #f08a82;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 18px; }
+h1 { font-size: 22px; margin: 0; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); max-width: 60ch; }
+.grid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 880px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+.panel + .panel { margin-top: 14px; }
+h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+input[type=text], input[type=password], input[type=number], input[type=datetime-local], select {
+  width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--bg); color: var(--ink); font: inherit; min-width: 0;
+}
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.row { display: grid; gap: 10px; margin-bottom: 12px; }
+.row.two { grid-template-columns: 1fr 1fr; }
+.row.three { grid-template-columns: 1fr 1fr 1fr; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink); margin: 0 0 8px; }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+.hint { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+button { font: inherit; cursor: pointer; border-radius: 5px; padding: 7px 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.primary:disabled { opacity: 0.55; cursor: wait; }
+button.ghost { padding: 4px 8px; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.period { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; align-items: end; padding: 10px 0; border-top: 1px solid var(--line); }
+.period:first-of-type { border-top: 0; }
+.period .lbl { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.status { min-height: 20px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.status.err { color: var(--bad); }
+.summary { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 14px; }
+.summary div { min-width: 0; }
+.summary .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.summary .v { font-family: var(--mono); font-size: 18px; font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-bottom: 10px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 640px; }
+th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; }
+th:first-child, td:first-child { text-align: left; }
+td.name { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+td.name small { color: var(--muted); font-family: var(--mono); margin-left: 4px; }
+td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+tr.off td { opacity: 0.45; }
+tfoot td { font-weight: 600; border-bottom: 0; }
+.bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); margin-top: 4px; min-width: 90px; }
+.bar span { display: block; height: 100%; }
+.empty { color: var(--muted); padding: 28px 8px; text-align: center; }
+.note { color: var(--muted); font-size: 12px; margin-top: 12px; }
+.sep { height: 1px; background: var(--line); margin: 14px 0; }
+[hidden] { display: none !important; }
+.feedctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.srow { display: grid; grid-template-columns: minmax(80px, 150px) minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); align-items: start; }
+.srow .who { font-size: 13px; overflow-wrap: anywhere; }
+.srow .who small { display: block; color: var(--muted); font-family: var(--mono); font-size: 11px; }
+.strip { display: flex; flex-wrap: wrap; gap: 2px; }
+.sq { width: 12px; height: 12px; border-radius: 2px; }
+.row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 420px) { .row.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sq.outside { background: var(--outside); } .pill.outside { background: var(--outside); } .seg.outside { background: var(--outside); }
+.sq.war { background: var(--war); } .sq.chain { background: var(--chain); } .sq.both { background: linear-gradient(90deg, var(--war) 0 50%, var(--chain) 50% 100%); } .sq.assist { background: var(--assist); }
+.sq.none { background: var(--muted); opacity: 0.35; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; color: var(--accent-ink); }
+.pill.war { background: var(--war); } .pill.chain { background: var(--chain); } .pill.assist { background: var(--assist); color: #1d1500; }
+.pill.both { background: linear-gradient(90deg, var(--war) 0 50%, var(--chain) 50% 100%); }
+.pill.none { background: var(--line); color: var(--muted); }
+.feedtable { min-width: 560px; }
+.feedtable td, .feedtable th { text-align: left; }
+.feedtable td.r { text-align: right; }
+td.name.link { cursor: pointer; }
+td.name.link:hover { text-decoration: underline; }
+.chart { display: grid; gap: 6px; }
+.crow { display: grid; grid-template-columns: minmax(70px, 150px) minmax(0, 1fr) 52px; gap: 8px; align-items: center; }
+.crow .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.crow .tot { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; }
+.track { display: flex; height: 20px; background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: 25% 100%; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.seg { height: 100%; display: flex; align-items: center; justify-content: center; font: 500 11px var(--mono); color: var(--accent-ink); overflow: hidden; }
+.seg.war { background: var(--war); } .seg.chain { background: var(--chain); } .seg.assist { background: var(--assist); color: #1d1500; }
+.axis .ticks { position: relative; height: 16px; font: 11px var(--mono); color: var(--muted); }
+.axis .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.axis .ticks span:first-child { transform: none; }
+.axis .ticks span:last-child { transform: translateX(-100%); }
+.items input { width: 110px; text-align: right; padding: 4px 6px; }
+@media (prefers-reduced-motion: no-preference) { button { transition: border-color .12s; } }
+</style>
+<style>
+:root {
+  --bg: #111111;
+  --panel: #1a1a1a;
+  --ink: #e4e4e7;
+  --muted: #a1a1aa;
+  --line: #2d2d2d;
+  --accent: #e53e3e;
+  --accent-ink: #ffffff;
+  --war: #e53e3e;
+  --chain: #3182ce;
+  --assist: #eab308;
+  --outside: #8b5cf6;
+  --bad: #f87171;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1440px; padding: 0 24px 48px; }
+body > header.dashboard-header {
+  position: sticky; top: 0; z-index: 50; display: block; margin: 0;
+  padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.header-inner { max-width: 1392px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 38px; height: 38px; border-radius: 8px; display: grid; place-items: center; background: #e53e3e1a; border: 1px solid #e53e3e55; color: #f87171; font-size: 18px; font-weight: 800; }
+.brand h1 { color: #fff; font-size: 18px; letter-spacing: .01em; }
+.brand p { color: var(--muted); font-size: 11px; }
+.key-controls { display: flex; align-items: center; gap: 8px; width: min(100%, 430px); }
+.key-controls input { flex: 1; background: #090909; border-color: var(--line); color: #fff; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.syncbar { margin: 18px 0 14px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.syncbar .status { margin: 0; min-height: 0; flex: 1; }
+.syncbar .primary { background: #2563eb; border-color: #2563eb; }
+.syncbar .primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+.dashboard-nav { display: flex; gap: 4px; overflow-x: auto; margin: 0 0 16px; border-bottom: 1px solid var(--line); }
+.dashboard-nav a { flex: 0 0 auto; padding: 10px 14px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }
+.dashboard-nav a:hover, .dashboard-nav a:focus-visible { color: #fff; border-bottom-color: var(--accent); }
+.grid { grid-template-columns: minmax(0, 390px) minmax(0, 1fr); gap: 16px; }
+.panel { background: var(--panel); border-color: var(--line); border-radius: 8px; }
+.panel h2 { color: #f4f4f5; font-size: 14px; text-transform: none; letter-spacing: 0; font-weight: 700; }
+label { color: #a1a1aa; }
+input[type=text], input[type=password], input[type=number], input[type=datetime-local], input[type=date], select { background: #090909; border-color: #353535; color: #f4f4f5; }
+button { background: #27272a; color: #e4e4e7; border-color: #3f3f46; }
+button:hover { background: #303034; border-color: #52525b; }
+button.primary { background: #dc2626; color: #fff; border-color: #dc2626; }
+button.primary:hover { background: #b91c1c; border-color: #b91c1c; }
+.period { border-color: #303036; }
+.summary .k, th { color: #a1a1aa; }
+td, th { border-color: #303036; }
+.empty { color: #a1a1aa; }
+.note, .hint { color: #a1a1aa; }
+.sep { background: #303036; }
+.status.err { color: #f87171; }
+.status { color: #a1a1aa; }
+.tablewrap { border-radius: 6px; }
+.tracker-table { min-width: 720px; text-align: left; }
+.tracker-table th, .tracker-table td { text-align: left; white-space: normal; vertical-align: top; }
+.tracker-table th { background: #202024; }
+.tracker-table tr:nth-child(even) td { background: #17171a; }
+.tracker-table a { color: #60a5fa; text-decoration: none; }
+.tracker-table a:hover { text-decoration: underline; }
+.report-breakdown { margin-top: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: #141416; }
+.report-breakdown summary { cursor: pointer; color: #fbbf24; font-weight: 700; }
+.report-breakdown-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0; color: var(--muted); font-size: 12px; }
+.report-breakdown-row { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr); gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+.report-breakdown-name { overflow-wrap: anywhere; }
+.report-squares { display: flex; flex-wrap: wrap; gap: 3px; }
+.report-square { display: inline-block; width: 13px; height: 13px; border-radius: 2px; border: 1px solid #090909; }
+.report-square.war { background: #43a047; }
+.report-square.chain { background: #1e88e5; }
+.report-square.both { background: linear-gradient(135deg, #43a047 0 50%, #1e88e5 50% 100%); }
+.report-square.failed { background: #e53935; }
+.report-square.failed-paid { background: #ffb300; }
+.report-square.assist { background: #757575; }
+.report-metric { cursor: help; text-decoration: underline dotted #777; text-underline-offset: 2px; }
+[id] { scroll-margin-top: 110px; }
+@media (max-width: 880px) {
+  .wrap { padding: 0 14px 36px; }
+  body > header.dashboard-header { padding: 12px 14px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .syncbar { align-items: stretch; }
+  .syncbar .btns { width: 100%; }
+}
+</style>
+</head>
+<body>
+  <header class="dashboard-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">T</div>
+        <div>
+          <h1>Torn Faction Manager</h1>
+          <p>War payouts · Attack history · Official reports</p>
+        </div>
+      </div>
+      <div class="key-controls">
+        <label class="sr-only" for="apiKey">Torn API key</label>
+        <input id="apiKey" type="password" autocomplete="new-password" spellcheck="false" placeholder="Enter Torn API key">
+        <button id="clearKey" class="ghost" type="button">Clear</button>
+      </div>
+    </div>
+  </header>
+
+<div class="wrap">
+  <div class="syncbar">
+    <div id="status" class="status" role="status" aria-live="polite">Enter your key and faction periods, then fetch attacks to calculate.</div>
+    <div class="btns">
+      <button id="go" class="primary" type="button">Fetch attacks and calculate</button>
+      <button id="importBtn" type="button">Import attacks JSON</button>
+        <button id="demoDataBtn" type="button">Load demo data</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <details id="dbg" hidden style="margin:-6px 0 14px">
+    <summary class="hint" style="cursor:pointer">Raw sample from Torn</summary>
+    <pre id="dbgPre" style="white-space:pre-wrap;overflow-wrap:anywhere;font:11px var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:8px;max-height:260px;overflow:auto"></pre>
+  </details>
+  <nav class="dashboard-nav" aria-label="Calculator sections">
+    <a href="#payoutLedgerPanel">Payout ledger</a>
+    <a href="#reportSettingsPanel">Official reports</a>
+    <a href="#activityPanel">Activity</a>
+    <a href="#trackerSettingsPanel">Armory tracker</a>
+    <a href="#armorySettingsPanel">Payout deductions</a>
+  </nav>
+
+  <div class="grid">
+    <div>
+      <section class="panel">
+        <h2>Faction settings</h2>
+        <div class="row">
+          <div>
+            <label for="factionId">Your faction ID</label>
+            <input id="factionId" type="text" inputmode="numeric" placeholder="Filled in automatically on first fetch">
+          </div>
+        </div>
+          <p class="hint">Your API key stays in this page's memory, is sent directly to Torn, and is cleared from the field when you leave.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Periods to include</h2>
+        <div class="row" style="margin-bottom:6px">
+          <div>
+            <label for="preset">Load a ranked war or chain</label>
+            <select id="preset"><option value="">Click "Load wars and chains" first</option></select>
+          </div>
+        </div>
+        <div class="btns" style="margin-bottom:10px">
+          <button id="loadPresets" type="button">Load wars and chains</button>
+          <button id="addPreset" type="button">Add selected</button>
+          <button id="addBlank" type="button">Add blank period</button>
+        </div>
+        <div id="periods"></div>
+        <p class="hint">Add the war window and any chain windows. Attack records are deduplicated across periods.</p>
+        <div class="check"><input type="checkbox" id="optDualPay"><span>Pay chain rate/bonus again for an attack also counted as a war hit</span></div>
+        <p class="hint">Off by default. When enabled, an attack in both selected windows counts in both categories in both payout ledgers.</p>
+      </section>
+
+      <section class="panel" id="reportSettingsPanel">
+        <h2>Official report calculation</h2>
+        <p class="hint">Combines Torn's ranked-war/chain reports with faction attack history to verify payable hit counts and outcomes. Attack history is required; the aggregate reports alone do not expose outcomes.</p>
+        <div class="row two">
+          <div><label for="reportRankId">Ranked war ID</label><input id="reportRankId" type="text" inputmode="numeric" placeholder="e.g. 53875"></div>
+          <div><label for="reportChainIds">Chain IDs</label><input id="reportChainIds" type="text" inputmode="numeric" placeholder="Comma-separated"></div>
+        </div>
+        <div class="btns">
+          <button id="reportAutoChains" type="button">Load recent chains</button>
+          <button id="reportClearChains" type="button">Clear chains</button>
+          <button id="reportSave" type="button">Save payout settings</button>
+          <button id="reportGo" class="primary" type="button">Fetch reports and calculate</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label for="reportBasis">Split remaining pool by</label>
+            <select id="reportBasis">
+              <option value="score">Ranked-war score</option>
+              <option value="warhits">Ranked-war hits %</option>
+              <option value="respect">Chain respect</option>
+              <option value="none">Do not split remainder</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="reportRounding">Round report payouts</label>
+            <select id="reportRounding">
+              <option value="nearest" selected>To the nearest dollar (userscript behavior)</option>
+              <option value="up">Up to the next whole dollar</option>
+              <option value="down">Down to the whole dollar</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint">Report rates use the shared pool, faction cut, and war/chain/assist rates above, plus the retal and respect rates below. Successful-hit and dual-pay filters also apply to this report-based ledger.</p>
+        <div id="reportStatus" class="status" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Weights</h2>
+        <div class="row four">
+          <div><label for="wWar">War hit</label><input id="wWar" class="num" type="number" step="any" min="0" value="1"></div>
+          <div><label for="wOutside">Outside hit</label><input id="wOutside" class="num" type="number" step="any" min="0" value="0.5"></div>
+          <div><label for="wChain">Chain hit</label><input id="wChain" class="num" type="number" step="any" min="0" value="0.5"></div>
+          <div><label for="wAssist">Assist</label><input id="wAssist" class="num" type="number" step="any" min="0" value="0.25"></div>
+        </div>
+        <div class="check"><input type="checkbox" id="optSuccess" checked><span>Exclude unsuccessful attacks (losses, stalemates, escapes, timeouts, interruptions)</span></div>
+        <div class="check"><input type="checkbox" id="optAssistWar" checked><span>Only count assists made during ranked war attacks</span></div>
+        <p class="hint">War hit: a successful hit on the opposing faction. Outside hit: a successful hit on anyone else during a ranked war period, which keeps the chain going. Chain hit: a successful hit during a chain period. With dual pay off, each attack counts as one type; with it on, a war/chain overlap counts as both.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Payout pool</h2>
+        <div class="row">
+          <div><label for="pool">Pool ($)</label><input id="pool" class="num" type="text" inputmode="numeric" value="1000000000" placeholder="e.g. 250,000,000"></div>
+        </div>
+        <div class="row two">
+          <div><label for="cut">Faction cut (%)</label><input id="cut" class="num" type="number" step="any" min="0" max="100" value="0"></div>
+          <div><label for="cutFixed">Faction cut ($ flat)</label><input id="cutFixed" class="num" type="text" inputmode="numeric" placeholder="0"></div>
+        </div>
+        <p class="hint">Both cuts are taken off the pool first (percent plus flat amount). What is left is the amount paid to members.</p>
+        <div class="sep"></div>
+        <h2>Base pay per hit (optional)</h2>
+        <div class="row four">
+          <div><label for="rWar">Per war hit ($)</label><input id="rWar" class="num" type="text" inputmode="numeric" value="1000000" placeholder="0"></div>
+          <div><label for="rOutside">Per outside hit ($)</label><input id="rOutside" class="num" type="text" inputmode="numeric" value="0" placeholder="0"></div>
+          <div><label for="rChain">Per chain hit ($)</label><input id="rChain" class="num" type="text" inputmode="numeric" value="120000" placeholder="0"></div>
+          <div><label for="rAssist">Per assist ($)</label><input id="rAssist" class="num" type="text" inputmode="numeric" value="25000" placeholder="0"></div>
+          <div><label for="rRetal">Per retal ($)</label><input id="rRetal" class="num" type="text" inputmode="numeric" value="10000" placeholder="0"></div>
+          <div><label for="rRespect">Per chain respect ($)</label><input id="rRespect" class="num" type="text" inputmode="numeric" value="0" placeholder="0"></div>
+        </div>
+        <p class="hint">Leave blank to split the whole pool by score. If you enter amounts, each member is paid those first (hits × rate), and whatever is left of the pool is split by score share.</p>
+        <div class="sep"></div>
+        <div class="row">
+          <div>
+            <label for="rounding">Round each payout</label>
+            <select id="rounding">
+              <option value="up" selected>Up to the next whole dollar</option>
+              <option value="nearest">To the nearest dollar</option>
+              <option value="down">Down to the whole dollar</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" id="armorySettingsPanel">
+        <h2>Armory item costs</h2>
+        <div class="check"><input type="checkbox" id="armOn"><span>Deduct items members used from the faction armory</span></div>
+        <div class="check"><input type="checkbox" id="catMed" checked><span>Medical items</span></div>
+        <div class="check"><input type="checkbox" id="catDrug" checked><span>Drugs</span></div>
+        <div class="check"><input type="checkbox" id="catOther"><span>Boosters, energy drinks, alcohol and candy</span></div>
+        <div class="row" style="margin-top:10px">
+          <div>
+            <label for="armMode">Who pays for the items</label>
+            <select id="armMode">
+              <option value="member" selected>The member who used them</option>
+              <option value="faction">The faction (taken off the pool first)</option>
+            </select>
+          </div>
+        </div>
+        <p class="hint">Reads the armory log for the same periods as above (your key needs faction armory access). Prices are Torn's market values and can be edited after the fetch. Member mode takes each person's costs off their own payout (never below $0). Faction mode takes the total off the pool before anything is split.</p>
+      </section>
+
+      <section class="panel" id="trackerSettingsPanel">
+        <h2>Faction armory &amp; activity tracker</h2>
+        <p class="hint">Scan armory usage, member drug/alcohol activity, last chain hits, or currently loaned gear.</p>
+        <div class="check"><input type="checkbox" id="track-drugs-checkbox" checked><span>Track drugs</span></div>
+        <div class="check"><input type="checkbox" id="track-alcohol-checkbox" checked><span>Track alcohol</span></div>
+        <div class="check"><input type="checkbox" id="track-chain-checkbox" checked><span>Show last chain hit</span></div>
+        <div class="check"><input type="checkbox" id="track-loans-checkbox"><span>Track active loans only</span></div>
+        <div class="row two" style="margin-top:10px">
+          <div><label for="filter-start-date">Start date</label><input id="filter-start-date" type="date"></div>
+          <div><label for="filter-end-date">End date</label><input id="filter-end-date" type="date"></div>
+        </div>
+        <div class="btns">
+          <button id="fetch-armory-btn" class="primary" type="button">Run armory report</button>
+          <button id="export-csv-btn" type="button" hidden>Export CSV</button>
+        </div>
+        <p class="hint">The default activity window is the last three days. Loan-only mode checks all faction armory categories.</p>
+      </section>
+
+    </div>
+
+    <div>
+    <section class="panel" id="payoutLedgerPanel">
+      <h2>Payout ledger</h2>
+      <div id="summary" class="summary"></div>
+      <div class="legend">
+        <span><i style="background:var(--war)"></i>War hits</span>
+        <span><i style="background:var(--outside)"></i>Outside hits</span>
+        <span><i style="background:var(--chain)"></i>Chain hits</span>
+        <span><i style="background:var(--assist)"></i>Assists</span>
+      </div>
+      <div class="tablewrap"><div id="ledger"></div></div>
+      <div class="btns" style="margin-top:14px">
+        <button id="copyBtn" type="button">Copy payout list</button>
+        <button id="csvBtn" type="button">Download CSV</button>
+      </div>
+      <p class="note">Untick "Paid" to leave someone out (a leader, say). Their share is redistributed to everyone else. Every payout is a whole-dollar figure using the rounding you chose.</p>
+    </section>
+
+    <section class="panel" id="reportLedgerPanel">
+      <h2>Official report payout ledger</h2>
+      <div id="reportSummary" class="summary"></div>
+      <div class="btns" style="margin-bottom:12px">
+        <button id="reportCsvBtn" type="button" hidden>Download report payouts CSV</button>
+        <button id="reportDiagBtn" type="button" hidden>Download chain diagnostics CSVs</button>
+        <button id="reportWarCsvBtn" type="button" hidden>Download ranked-war report CSV</button>
+      </div>
+      <div class="tablewrap"><div id="reportLedger"><div class="empty">Fetch official reports to see the report-based payout calculation.</div></div></div>
+      <p class="note">Counts are verified against attack history. Hover hit and payout values for the report comparison and calculation details; expand the attack breakdown to audit individual events.</p>
+    </section>
+
+    <section class="panel" id="checkPanel" hidden>
+      <h2>Data check</h2>
+      <div id="check"></div>
+    </section>
+
+    <section class="panel" id="activityPanel">
+      <h2>Hits by member</h2>
+      <div class="row two" style="margin-bottom:10px">
+        <div><label for="chartMode">Show</label>
+          <select id="chartMode"><option value="hits">Hit counts</option><option value="score">Weighted score</option></select></div>
+        <div><label for="chartTop">Members</label>
+          <select id="chartTop"><option value="15">Top 15</option><option value="30">Top 30</option><option value="9999">Everyone</option></select></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--war)"></i>War hits</span>
+        <span><i style="background:var(--outside)"></i>Outside hits</span>
+        <span><i style="background:var(--chain)"></i>Chain hits</span>
+        <span><i style="background:var(--assist)"></i>Assists</span>
+      </div>
+      <div id="chart"></div>
+    </section>
+
+    <section class="panel" id="feedPanel">
+      <h2>Attack log</h2>
+      <div class="feedctl">
+        <div><label for="feedView">View</label>
+          <select id="feedView"><option value="strips">One strip per player</option><option value="list">Detailed list</option></select></div>
+        <div><label for="feedMember">Player</label>
+          <select id="feedMember"><option value="">All players</option></select></div>
+        <div><label for="feedType">Attack type</label>
+          <select id="feedType">
+            <option value="">All attacks</option><option value="war">War hits</option><option value="outside">Outside hits</option><option value="chain">Chain hits</option>
+            <option value="both">War + chain (dual-paid)</option><option value="assist">Assists</option><option value="none">Not counted</option>
+          </select></div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--war)"></i>War hit</span>
+        <span><i style="background:var(--outside)"></i>Outside hit</span>
+        <span><i style="background:var(--chain)"></i>Chain hit</span>
+        <span><i style="background:var(--assist)"></i>Assist</span>
+        <span><i style="background:var(--muted);opacity:.35"></i>Not counted</span>
+      </div>
+      <div id="feed"></div>
+    </section>
+
+    <section class="panel" id="trackerResultsPanel">
+      <h2>Armory &amp; activity report</h2>
+      <div id="tracker-results-container"><div class="empty">Run an armory report or load demo data to see member activity and active loans.</div></div>
+    </section>
+
+    <section class="panel" id="itemsPanel" hidden>
+      <h2>Armory items used</h2>
+      <div class="tablewrap"><div id="items"></div></div>
+      <p class="note">Edit a unit price to override the market value. Untick a category on the left to stop counting it.</p>
+    </section>
+    </div>
+  </div>
+</div>
+
+<script>
+const BASE = "https://api.torn.com/v2";
+const $ = (id) => document.getElementById(id);
+
+// <logic>
+const FAIL = new Set(["lost", "stalemate", "escape", "timeout", "interrupted", "none", ""]);
+
+function pick(...vals) { for (const v of vals) if (v !== undefined && v !== null && v !== "") return v; return undefined; }
+
+// Accepts Torn's nested shape (attacker: {id, name, faction: {id}}) and the flat shape (attacker_id, attacker_faction).
+// war / chain are null when Torn does not say, so the period type can decide instead.
+function normalizeAttack(a, kind, enemy) {
+  if (!a || typeof a !== "object") return null;
+  const att = a.attacker && typeof a.attacker === "object" ? a.attacker : {};
+  const def = a.defender && typeof a.defender === "object" ? a.defender : {};
+  const aid = Number(pick(att.id, a.attacker_id)) || 0;
+  if (!aid) return null; // stealthed or anonymous attackers can't be attributed
+  const fac = att.faction;
+  const fid = Number(pick(fac && typeof fac === "object" ? fac.id : fac, att.faction_id, a.attacker_faction)) || 0;
+  const war = pick(a.is_ranked_war, a.ranked_war);
+  const chain = pick(a.chain);
+  return {
+    id: pick(a.id, a.code, a.__key),
+    t: Number(pick(a.started, a.timestamp_started, a.ended, a.timestamp_ended)) || 0,
+    aid,
+    an: String(pick(att.name, a.attacker_name) || ""),
+    fid,
+    res: String(pick(a.result) || ""),
+    war: war === undefined ? null : (war === true || war === 1 || war === "1"),
+    chain: chain === undefined || typeof chain === "object" ? null : (Number(chain) || 0),
+    dn: String(pick(def.name, a.defender_name) || ""),
+    did: Number(pick(def.id, a.defender_id)) || 0,
+    dfid: Number(pick(def.faction && typeof def.faction === "object" ? def.faction.id : def.faction, def.faction_id, a.defender_faction)) || 0,
+    resp: Number(pick(a.respect_gain, a.respect)) || 0,
+    pk: kind || "",
+    pe: Number(enemy) || 0 // opposing faction of the war period this attack was fetched in
+  };
+}
+
+function listAttacks(j) {
+  const x = j && j.attacks;
+  if (Array.isArray(x)) return x;
+  if (x && typeof x === "object") return Object.entries(x).map(([k, v]) => ({ ...v, __key: k }));
+  return [];
+}
+
+function isMine(a, fid, members) {
+  if ((fid > 0 && a.dfid === fid) || members.has(a.did)) return false; // your own side was the target, so you were being attacked
+  if (!fid && !members.size) return true; // nothing to filter by
+  return (fid > 0 && a.fid === fid) || members.has(a.aid);
+}
+
+function isWar(a) {
+  if (a.pe > 0 && a.dfid > 0) return a.dfid === a.pe;            // checked against the opposing faction
+  if (a.pe > 0) return a.war === true;                           // target's faction unknown: trust Torn's flag only
+  return a.war === null ? a.pk === "war" : a.war;                // no opposing faction known: flag, then period type
+}
+
+function classify(a, opts) {
+  const res = a.res.toLowerCase();
+  const war = isWar(a);
+  if (res === "assist") return (opts.assistWarOnly && !war) ? null : "assist";
+  if (opts.successOnly && FAIL.has(res)) return null;
+  if (war) return "war";
+  if (a.pk === "chain") return (a.chain === null || a.chain > 0) ? "chain" : null;
+  // Fetched in a ranked war period but not aimed at the opposing faction: an outside hit.
+  // If Torn says the hit was part of a chain (chain > 0) or says nothing, it counts; a flagged chain of 0 does not.
+  if (a.pk === "war" && (a.chain === null || a.chain > 0)) return "outside";
+  if (a.chain > 0) return "chain";
+  return null;
+}
+
+function classifyKinds(a, opts) {
+  const kind = classify(a, opts);
+  if (!kind) return [];
+  if (kind === "war" && opts.dualPayChain && a.inWarPeriod && a.inChainPeriod) return ["war", "chain"];
+  return [kind];
+}
+
+// Why an attack that classify() skipped was skipped.
+function skipReason(a, opts) {
+  const res = a.res.toLowerCase();
+  if (res === "assist") return "Assist outside the war";
+  if (opts.successOnly && FAIL.has(res)) return "Failed hit (" + (a.res || "no result") + ")";
+  if (a.chain === 0) return "Not part of a chain";
+  return "Other";
+}
+
+function tally(attacks, opts, factionId, members) {
+  const m = new Map();
+  for (const a of attacks) {
+    if (!isMine(a, factionId, members)) continue;
+    const kinds = classifyKinds(a, opts);
+    if (!kinds.length) continue;
+    let r = m.get(a.aid);
+    if (!r) { r = { id: a.aid, name: a.an, war: 0, outside: 0, chain: 0, assist: 0 }; m.set(a.aid, r); }
+    for (const kind of kinds) r[kind]++;
+  }
+  return [...m.values()];
+}
+
+function roundTo(x, mode) {
+  if (mode === "down") return Math.floor(x + 1e-9) || 0;
+  if (mode === "nearest") return Math.round(x) || 0;
+  return Math.ceil(x - 1e-9) || 0;
+}
+
+// cut = {pct, fixed}; rates = {war, outside, chain, assist} base dollars per hit; mode = up | nearest | down
+function calculate(rows, weights, pool, cut, excluded, rates, mode, costs, costMode) {
+  const out = rows.map((r) => ({
+    ...r,
+    score: r.war * weights.war + r.outside * weights.outside + r.chain * weights.chain + r.assist * weights.assist,
+    paid: !excluded.has(r.id)
+  }));
+  const cutAmt = Math.min(pool, pool * (cut.pct / 100) + cut.fixed);
+  const armoryTotal = costs ? [...costs.values()].reduce((s, v) => s + v, 0) : 0;
+  const armoryFaction = costs && costMode === "faction" ? Math.min(pool - cutAmt, armoryTotal) : 0;
+  const net = pool - cutAmt - armoryFaction;
+  let baseTotal = 0, total = 0;
+  for (const r of out) {
+    r.base = r.paid ? r.war * rates.war + r.outside * rates.outside + r.chain * rates.chain + r.assist * rates.assist : 0;
+    baseTotal += r.base;
+    if (r.paid) total += r.score;
+  }
+  const remaining = Math.max(0, net - baseTotal);
+  for (const r of out) {
+    r.share = r.paid && total > 0 ? r.score / total : 0;
+    r.split = remaining * r.share;
+    r.payout = roundTo(r.base + r.split, mode);
+  }
+  let finalTotal = 0, recovered = 0, owedTotal = 0;
+  for (const r of out) {
+    r.cost = r.paid && costs && costMode !== "faction" ? (costs.get(r.id) || 0) : 0;
+    r.final = Math.max(0, r.payout - r.cost);
+    r.owed = Math.max(0, r.cost - r.payout);
+    finalTotal += r.final; recovered += r.cost - r.owed; owedTotal += r.owed;
+  }
+  out.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  const allocated = out.reduce((s, r) => s + r.payout, 0);
+  return { rows: out, total, pool, cut: cutAmt, net, baseTotal, remaining, allocated, diff: allocated - net, baseOver: baseTotal > net + 1e-9,
+    hasCosts: !!costs, memberCosts: !!costs && costMode !== "faction", armoryFaction, finalTotal, recovered, owedTotal };
+}
+
+/* ---- armory costs ---- */
+function parseArmoryNews(obj) {
+  const out = [];
+  for (const [hash, v] of Object.entries(obj || {})) {
+    const text = String((v && v.news) || "").replace(/&#0?39;|&rsquo;|’/g, "'");
+    const m = text.match(/XID=(\d+)[^>]*>([^<]*)<\/a>\s*used one of the faction's (.+?) items?\s*$/i);
+    if (m) out.push({ hash, t: (v && v.timestamp) || 0, id: parseInt(m[1], 10), name: m[2].trim() || "Unknown", item: m[3].trim() });
+  }
+  return out;
+}
+
+function categoryOf(type) {
+  const t = String(type || "").toLowerCase();
+  if (t === "medical") return "med";
+  if (t === "drug") return "drug";
+  return t ? "other" : "unknown";
+}
+
+// cats = {med, drug, other} booleans. Items missing from the price catalogue are always counted, at a price you can edit.
+function computeCosts(entries, catalog, overrides, cats) {
+  const items = new Map(), byMember = new Map();
+  for (const e of entries) {
+    const key = e.item.toLowerCase();
+    const meta = catalog.get(key);
+    const cat = meta ? categoryOf(meta.type) : "unknown";
+    const included = cat === "unknown" ? true : !!cats[cat];
+    let it = items.get(key);
+    if (!it) {
+      const price = overrides.has(key) ? overrides.get(key) : (meta ? meta.price : 0);
+      it = { key, name: meta ? meta.name : e.item, type: meta ? meta.type : "Unknown", qty: 0, price, included };
+      items.set(key, it);
+    }
+    it.qty++;
+    if (included) {
+      let m = byMember.get(e.id);
+      if (!m) { m = { name: e.name, cost: 0 }; byMember.set(e.id, m); }
+      m.cost += it.price;
+    }
+  }
+  return { items, byMember };
+}
+// </logic>
+
+/* ---------- state ---------- */
+const state = { checks: [], dupes: 0, attacks: [], periods: [], presets: [], excluded: new Set(), result: null, armory: null, members: new Map(), debug: null, reportStats: {}, reportResult: null, reportChainDiagnostics: [], reportWarDiagnostics: [], reportAttackContext: null, reportAttackDetails: [], reportFilterSummary: null, reportHistoryLoaded: false };
+const V1 = "https://api.torn.com";
+
+/* ---------- helpers ---------- */
+const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+const num = (id, d) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : d; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function setStatus(msg, err) { const s = $("status"); s.textContent = msg; s.className = "status" + (err ? " err" : ""); }
+function toLocalInput(ms) {
+  if (!ms) return "";
+  const d = new Date(ms), p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const k in props) {
+    if (k === "class") el.className = props[k];
+    else if (k === "style") el.style.cssText = props[k];
+    else if (k.startsWith("aria-") || k.startsWith("data-")) el.setAttribute(k, props[k]);
+    else el[k] = props[k];
+  }
+  for (const k of kids) el.append(k);
+  return el;
+}
+
+/* ---------- API ---------- */
+async function apiGet(url) {
+  let res;
+  try { res = await fetch(url); } catch (e) { throw new Error("Could not reach api.torn.com. Check your connection."); }
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error("Torn returned an unreadable response (HTTP " + res.status + ")."); }
+  if (j.error) throw new Error((j.error.error || "API error") + " (code " + j.error.code + ")");
+  return j;
+}
+function key() {
+  const k = $("apiKey").value.trim();
+  if (!k) throw new Error("Enter your Torn API key first.");
+  return k;
+}
+function nextAttackPageUrl(next, currentUrl, apiKey) {
+  let url;
+  try { url = new URL(next, currentUrl); } catch { throw new Error("Torn returned an invalid attack-history pagination link."); }
+  const apiBase = new URL(BASE);
+  if (url.origin !== apiBase.origin || url.pathname !== `${apiBase.pathname}/faction/attacksfull` || url.username || url.password) {
+    throw new Error("Torn returned an unsafe attack-history pagination link.");
+  }
+  url.searchParams.set("key", apiKey);
+  return url.href;
+}
+async function ensureFactionId() {
+  const existing = parseInt($("factionId").value, 10);
+  if (existing) return existing;
+  const j = await apiGet(`${BASE}/faction/basic?key=${encodeURIComponent(key())}`);
+  const id = (j.basic && j.basic.id) || j.id;
+  if (!id) throw new Error("Could not read your faction ID. Type it into the faction ID box.");
+  $("factionId").value = id;
+  return id;
+}
+async function loadMembers(k) {
+  state.members = new Map();
+  try {
+    const j = await apiGet(`${BASE}/faction/members?key=${encodeURIComponent(k)}`);
+    const m = j.members;
+    const arr = Array.isArray(m) ? m : Object.entries(m || {}).map(([id, v]) => ({ id, ...v }));
+    for (const x of arr) if (Number(x.id)) state.members.set(Number(x.id), String(x.name || ""));
+  } catch (e) { /* falls back to matching by faction ID */ }
+}
+
+async function fetchRange(fromMs, toMs, k, onPage) {
+  let from = Math.floor(fromMs / 1000);
+  const to = Math.floor(toMs / 1000);
+  const mk = (f) => `${BASE}/faction/attacksfull?from=${f}&to=${to}&limit=100&sort=asc&key=${encodeURIComponent(k)}`;
+  let url = mk(from);
+  const got = [], seenIds = new Set();
+  for (let guard = 0; guard < 2000; guard++) {
+    const j = await apiGet(url);
+    const list = listAttacks(j);
+    if (!state.debug) state.debug = { keys: Object.keys(j), sample: list[0] || null };
+    let fresh = 0;
+    for (const a of list) {
+      const id = pick(a.id, a.code, a.__key);
+      if (id !== undefined && seenIds.has(id)) continue;
+      if (id !== undefined) seenIds.add(id);
+      got.push(a); fresh++;
+    }
+    onPage(got.length);
+    const next = j._metadata && j._metadata.links && j._metadata.links.next;
+    if (next && list.length) {
+      url = nextAttackPageUrl(next, url, k);
+    } else if (list.length >= 100 && fresh > 0) {
+      // No next link: continue from the newest attack seen so far.
+      const ts = Math.max(...list.map((a) => Number(pick(a.started, a.timestamp_started, a.ended, a.timestamp_ended)) || 0));
+      from = ts > from ? ts : from + 1;
+      url = mk(from);
+    } else break;
+    await sleep(650); // stays under Torn's 100 requests per minute
+  }
+  return got;
+}
+
+/* ---------- periods ---------- */
+function renderPeriods() {
+  const box = $("periods");
+  box.replaceChildren();
+  if (!state.periods.length) box.append(h("p", { class: "hint" }, "No periods yet. Load a war or chain above, or add a blank one."));
+  state.periods.forEach((p, i) => {
+    const from = h("input", { type: "datetime-local", id: "pf" + i, value: toLocalInput(p.from) });
+    const to = h("input", { type: "datetime-local", id: "pt" + i, value: toLocalInput(p.to) });
+    from.addEventListener("change", () => { p.from = new Date(from.value).getTime() || 0; });
+    to.addEventListener("change", () => { p.to = new Date(to.value).getTime() || 0; });
+    const rm = h("button", { type: "button", class: "ghost", title: "Remove period", textContent: "Remove" });
+    rm.addEventListener("click", () => { state.periods.splice(i, 1); renderPeriods(); });
+    const kind = h("select", { id: "pk" + i },
+      h("option", { value: "war", selected: p.kind !== "chain" }, "Ranked war"),
+      h("option", { value: "chain", selected: p.kind === "chain" }, "Chain"));
+    const enemy = h("input", { type: "text", inputMode: "numeric", id: "pe" + i, value: p.enemy ? String(p.enemy) : "", placeholder: "Found automatically if left blank" });
+    enemy.addEventListener("change", () => { p.enemy = parseInt(enemy.value, 10) || 0; });
+    const enemyBox = h("div", { style: "grid-column:1/-1" }, h("label", { htmlFor: "pe" + i }, "Opposing faction ID (ranked war periods)"), enemy);
+    enemyBox.hidden = p.kind === "chain";
+    kind.addEventListener("change", () => { p.kind = kind.value; enemyBox.hidden = p.kind === "chain"; });
+    box.append(h("div", { class: "period" },
+      h("div", { class: "lbl" }, p.label || "Custom period"),
+      h("div", null, h("label", { htmlFor: "pf" + i }, "From"), from),
+      h("div", null, h("label", { htmlFor: "pt" + i }, "To"), to),
+      rm,
+      h("div", { style: "grid-column:1/-1" }, h("label", { htmlFor: "pk" + i }, "Period type"), kind),
+      enemyBox));
+  });
+}
+async function loadPresets() {
+  const button = $("loadPresets");
+  button.disabled = true;
+  setStatus("Loading your faction's wars and chains...");
+  try {
+    const k = key();
+    const fid = await ensureFactionId();
+    const out = [];
+    try {
+      const w = await apiGet(`${BASE}/faction/rankedwars?key=${encodeURIComponent(k)}`);
+      for (const r of (w.rankedwars || [])) {
+        const opp = (r.factions || []).find((f) => f.id !== fid);
+        out.push({ label: `Ranked war vs ${opp ? opp.name : "unknown"} (#${r.id})`, from: r.start * 1000, to: (r.end || Math.floor(Date.now() / 1000)) * 1000, sort: r.start, kind: "war", enemy: opp ? Number(opp.id) || 0 : 0 });
+      }
+    } catch (e) { setStatus("Could not load wars: " + e.message, true); }
+    await sleep(650);
+    try {
+      const c = await apiGet(`${BASE}/faction/chains?key=${encodeURIComponent(k)}`);
+      for (const r of (c.chains || [])) {
+        out.push({ label: `Chain of ${r.chain} hits (#${r.id})`, from: r.start * 1000, to: (r.end || Math.floor(Date.now() / 1000)) * 1000, sort: r.start, kind: "chain", expect: Number(r.chain) || 0 });
+      }
+    } catch (e) { /* chains are optional */ }
+    out.sort((a, b) => b.sort - a.sort);
+    state.presets = out;
+    const sel = $("preset");
+    sel.replaceChildren();
+    if (!out.length) { sel.append(h("option", { value: "" }, "Nothing found")); setStatus("No wars or chains came back. Add a period by hand.", true); return; }
+    out.forEach((p, i) => sel.append(h("option", { value: String(i) }, `${new Date(p.from).toLocaleDateString()} · ${p.label}`)));
+    setStatus(`Loaded ${out.length} wars and chains.`);
+  } catch (e) { setStatus(e.message, true); }
+  finally { button.disabled = false; }
+}
+
+/* ---------- fetch + render ---------- */
+async function run() {
+  const btn = $("go");
+  btn.disabled = true;
+  try {
+    const k = key();
+    const periods = state.periods.filter((p) => p.from && p.to && p.to > p.from);
+    if (!periods.length) throw new Error("Add at least one period with a valid From and To.");
+    setStatus("Loading your faction's members...");
+    await loadMembers(k);
+    try { await ensureFactionId(); } catch (e) { if (!state.members.size) throw e; }
+    await sleep(650);
+    state.debug = null;
+    const seen = new Map();
+    const notes = [];
+    const checks = [];
+    let rawCount = 0, dupes = 0;
+    const fidNow0 = parseInt($("factionId").value, 10) || 0;
+    // Look up the opposing faction for ranked war periods that don't have one yet.
+    if (periods.some((p) => p.kind !== "chain" && !p.enemy)) {
+      try {
+        const w = await apiGet(`${BASE}/faction/rankedwars?key=${encodeURIComponent(k)}`);
+        for (const p of periods) {
+          if (p.kind === "chain" || p.enemy) continue;
+          const war = (w.rankedwars || []).find((r) => r.start * 1000 < p.to && (r.end ? r.end * 1000 : Date.now()) > p.from);
+          const opp = war && (war.factions || []).find((f) => Number(f.id) !== fidNow0);
+          if (opp) p.enemy = Number(opp.id) || 0;
+        }
+      } catch (e) { /* inferred from the attacks below instead */ }
+      await sleep(650);
+    }
+    for (let i = 0; i < periods.length; i++) {
+      const p = periods[i];
+      const list = await fetchRange(p.from, p.to, k, (n) => setStatus(`Period ${i + 1} of ${periods.length}: ${n} attacks fetched...`));
+      rawCount += list.length;
+      const mineHere = [];
+      const st = { label: p.label || "Custom period", kind: p.kind || "war", from: p.from, to: p.to, expect: p.expect || 0, raw: list.length, noAttacker: 0, incoming: 0, notOurs: 0 };
+      for (const a of list) {
+        const n = normalizeAttack(a, p.kind || "war", p.kind === "chain" ? 0 : p.enemy);
+        if (!n) { st.noAttacker++; continue; }
+        n.inWarPeriod = (p.kind || "war") !== "chain";
+        n.inChainPeriod = p.kind === "chain";
+        mineHere.push(n);
+        const targetOurs = (fidNow0 > 0 && n.dfid === fidNow0) || state.members.has(n.did);
+        const ours = (fidNow0 > 0 && n.fid === fidNow0) || state.members.has(n.aid) || (!fidNow0 && !state.members.size);
+        if (targetOurs) st.incoming++; else if (!ours) st.notOurs++;
+      }
+      checks.push(st);
+      // No opposing faction yet: use whichever faction Torn flagged most often as the war target.
+      if (p.kind !== "chain" && !p.enemy) {
+        const counts = new Map();
+        for (const n of mineHere) if (n.war === true && n.dfid && isMine(n, fidNow0, state.members)) counts.set(n.dfid, (counts.get(n.dfid) || 0) + 1);
+        const best = [...counts].sort((a, b) => b[1] - a[1])[0];
+        if (best) { p.enemy = best[0]; for (const n of mineHere) n.pe = p.enemy; }
+        else {
+          // No flags either: a war is aimed at one faction, so take the most-targeted outside faction.
+          const targets = new Map();
+          let total = 0;
+          for (const n of mineHere) if (n.dfid && isMine(n, fidNow0, state.members)) { targets.set(n.dfid, (targets.get(n.dfid) || 0) + 1); total++; }
+          const top = [...targets].sort((a, b) => b[1] - a[1])[0];
+          if (top && top[1] >= total * 0.4) {
+            p.enemy = top[0]; for (const n of mineHere) n.pe = p.enemy;
+            notes.push(`Assumed faction ${top[0]} is the opposing faction for "${p.label || "a war period"}" because it was targeted most. Check the Opposing faction ID box and correct it if that's wrong.`);
+          }
+        }
+        if (!p.enemy) notes.push(`No opposing faction was found for "${p.label || "a war period"}", so its war hits rely on Torn's own war flag. Enter the opposing faction ID to verify them.`);
+      }
+      for (const n of mineHere) {
+        const key = n.id === undefined ? "x" + seen.size : n.id;
+        const old = seen.get(key);
+        if (old) dupes++;
+        const verified = (x) => x.pe > 0 && x.dfid === x.pe;
+        const replace = !old || (verified(n) && !verified(old)) || (!verified(old) && n.pk === "war" && old.pk === "chain");
+        if (replace) {
+          if (old) {
+            n.inWarPeriod ||= old.inWarPeriod;
+            n.inChainPeriod ||= old.inChainPeriod;
+          }
+          seen.set(key, n);
+        } else {
+          old.inWarPeriod ||= n.inWarPeriod;
+          old.inChainPeriod ||= n.inChainPeriod;
+        }
+      }
+      if (i < periods.length - 1) await sleep(650);
+    }
+    renderPeriods();
+    state.checks = checks; state.dupes = dupes;
+    state.attacks = [...seen.values()];
+    for (const n of state.attacks) if (!n.an) n.an = state.members.get(n.aid) || ("Player " + n.aid);
+    state.excluded = new Set();
+    showDebug();
+    const fidNow = parseInt($("factionId").value, 10) || 0;
+    const mineCount = state.attacks.filter((a) => isMine(a, fidNow, state.members)).length;
+    setStatus(`Done. Torn returned ${rawCount} attacks; ${state.attacks.length} had a known attacker and ${mineCount} were made by your faction.` + (notes.length ? " " + notes.join(" ") : ""), (rawCount > 0 && mineCount === 0) || notes.length > 0);
+    state.armory = null;
+    if ($("armOn").checked) {
+      try { await loadArmory(k, periods, state.attacks.length); }
+      catch (e) { setStatus("Attacks loaded, but armory costs failed: " + e.message, true); }
+    }
+    render(); renderItems();
+  } catch (e) { setStatus(e.message, true); }
+  btn.disabled = false;
+}
+
+function showDebug() {
+  const box = $("dbg");
+  if (!state.debug) { box.hidden = true; return; }
+  box.hidden = false;
+  let sample = "none";
+  try { sample = JSON.stringify(state.debug.sample, null, 1); } catch (e) {}
+  $("dbgPre").textContent = "Response keys: " + state.debug.keys.join(", ") + "\nFirst attack:\n" + (sample || "none").slice(0, 2500);
+}
+
+async function loadArmory(k, periods, attackCount) {
+  setStatus("Loading item prices...");
+  const cat = await apiGet(`${V1}/torn/?selections=items&key=${encodeURIComponent(k)}`);
+  const catalog = new Map();
+  for (const it of Object.values(cat.items || {})) catalog.set(String(it.name).toLowerCase(), { name: it.name, type: it.type, price: Number(it.market_value) || 0 });
+  const seen = new Map();
+  for (let i = 0; i < periods.length; i++) {
+    const from = Math.floor(periods[i].from / 1000);
+    let to = Math.floor(periods[i].to / 1000);
+    for (let guard = 0; guard < 500; guard++) {
+      await sleep(650);
+      const j = await apiGet(`${V1}/faction/?selections=armorynews&from=${from}&to=${to}&key=${encodeURIComponent(k)}`);
+      const raw = j.armorynews || {};
+      const keys = Object.keys(raw);
+      for (const e of parseArmoryNews(raw)) seen.set(e.hash, e);
+      setStatus(`Armory log, period ${i + 1} of ${periods.length}: ${seen.size} item uses found...`);
+      if (keys.length < 100) break; // the log pages 100 entries at a time, newest first
+      const oldest = Math.min(...keys.map((x) => raw[x].timestamp || 0));
+      if (!oldest || oldest <= from) break;
+      to = oldest < to ? oldest : oldest - 1;
+    }
+  }
+  state.armory = { entries: [...seen.values()], catalog, overrides: new Map() };
+  setStatus(`Done. ${attackCount} attacks and ${seen.size} armory item uses read.`);
+}
+
+function cats() { return { med: $("catMed").checked, drug: $("catDrug").checked, other: $("catOther").checked }; }
+
+function renderItems() {
+  const panel = $("itemsPanel"), box = $("items");
+  box.replaceChildren();
+  if (!state.armory || !$("armOn").checked) { panel.hidden = true; return; }
+  panel.hidden = false;
+  const info = computeCosts(state.armory.entries, state.armory.catalog, state.armory.overrides, cats());
+  if (!info.items.size) { box.append(h("div", { class: "empty" }, "No faction armory items were used in these periods.")); return; }
+  const body = h("tbody");
+  [...info.items.values()].sort((a, b) => b.qty * b.price - a.qty * a.price).forEach((it, i) => {
+    const total = h("td", { class: "n" }, money(it.qty * it.price));
+    const inp = h("input", { type: "text", inputMode: "numeric", id: "ip" + i, value: String(Math.round(it.price)), ariaLabel: "Unit price for " + it.name });
+    inp.addEventListener("change", () => {
+      const v = parseFloat(inp.value.replace(/[^0-9.]/g, "")) || 0;
+      state.armory.overrides.set(it.key, v);
+      total.textContent = money(it.qty * v);
+      render();
+    });
+    body.append(h("tr", { class: it.included ? "" : "off" },
+      h("td", null, it.name + (it.type === "Unknown" ? " (price not found)" : "")),
+      h("td", null, it.type),
+      h("td", { class: "n" }, String(it.qty)),
+      h("td", null, inp),
+      total,
+      h("td", null, it.included ? "Yes" : "No")));
+  });
+  box.append(h("table", { class: "items" }, h("thead", null, h("tr", null, ...["Item", "Type", "Used", "Unit price", "Total", "Counted"].map((t) => h("th", null, t)))), body));
+}
+
+function currentResult() {
+  const opts = { successOnly: $("optSuccess").checked, assistWarOnly: $("optAssistWar").checked, dualPayChain: $("optDualPay").checked };
+  const fid = parseInt($("factionId").value, 10) || 0;
+  const rows = tally(state.attacks, opts, fid, state.members);
+  const weights = { war: num("wWar", 1), outside: num("wOutside", 0.5), chain: num("wChain", 0.5), assist: num("wAssist", 0.25) };
+  const money$ = (id) => parseFloat($(id).value.replace(/[^0-9.]/g, "")) || 0;
+  const cut = { pct: Math.min(100, Math.max(0, num("cut", 0))), fixed: money$("cutFixed") };
+  const rates = { war: money$("rWar"), outside: money$("rOutside"), chain: money$("rChain"), assist: money$("rAssist") };
+  let costs = null, all = rows;
+  if ($("armOn").checked && state.armory) {
+    const info = computeCosts(state.armory.entries, state.armory.catalog, state.armory.overrides, cats());
+    costs = new Map(); all = rows.slice();
+    const have = new Set(rows.map((r) => r.id));
+    for (const [id, m] of info.byMember) {
+      if (m.cost <= 0) continue;
+      costs.set(id, Math.round(m.cost));
+      if ($("armMode").value === "member" && !have.has(id)) all.push({ id, name: m.name, war: 0, outside: 0, chain: 0, assist: 0 }); // used items but made no counted hits
+    }
+  }
+  return calculate(all, weights, money$("pool"), cut, state.excluded, rates, $("rounding").value, costs, $("armMode").value);
+}
+
+const KIND_LABEL = { war: "War hit", outside: "Outside hit", chain: "Chain hit", both: "War + chain (dual-paid)", assist: "Assist", none: "Not counted" };
+state.feedFor = null;
+state.feedLimit = 300;
+
+function renderFeed() {
+  const box = $("feed"), sel = $("feedMember");
+  box.replaceChildren();
+  if (!state.attacks.length) { box.append(h("div", { class: "empty" }, "The attack log appears once attacks are loaded.")); return; }
+  const fid = parseInt($("factionId").value, 10) || 0;
+  const opts = { successOnly: $("optSuccess").checked, assistWarOnly: $("optAssistWar").checked, dualPayChain: $("optDualPay").checked };
+  const mine = state.attacks.filter((a) => isMine(a, fid, state.members));
+  if (state.feedFor !== state.attacks) {
+    const names = new Map();
+    for (const a of mine) names.set(a.aid, a.an);
+    const keep = sel.value;
+    sel.replaceChildren(h("option", { value: "" }, "All players"));
+    [...names].sort((a, b) => a[1].localeCompare(b[1])).forEach(([id, n]) => sel.append(h("option", { value: String(id) }, n)));
+    if (names.has(parseInt(keep, 10))) sel.value = keep;
+    state.feedFor = state.attacks; state.feedLimit = 300;
+  }
+  const who = parseInt(sel.value, 10) || 0, type = $("feedType").value;
+  const items = [];
+  for (const a of mine) {
+    if (who && a.aid !== who) continue;
+    const kinds = classifyKinds(a, opts);
+    const kind = kinds.length > 1 ? "both" : (kinds[0] || "none");
+    if (type === "both" ? kind !== "both" : type && !kinds.includes(type) && !(type === "none" && !kinds.length)) continue;
+    items.push({ a, kind });
+  }
+  if (!items.length) { box.append(h("div", { class: "empty" }, "No attacks match these filters.")); return; }
+  const when = (t) => new Date(t * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const tip = (x) => `${when(x.a.t)} · ${KIND_LABEL[x.kind]} · ${x.a.res}${x.a.dn ? " vs " + x.a.dn : ""}`;
+  if ($("feedView").value === "list") {
+    items.sort((p, q) => q.a.t - p.a.t);
+    const shown = items.slice(0, state.feedLimit);
+    const body = h("tbody");
+    for (const x of shown) body.append(h("tr", null,
+      h("td", { class: "n" }, when(x.a.t)),
+      h("td", null, x.a.an),
+      h("td", null, h("span", { class: "pill " + x.kind }, KIND_LABEL[x.kind])),
+      h("td", null, x.a.res + (x.a.dn ? " · " + x.a.dn : "")),
+      h("td", { class: "n r" }, x.a.resp ? x.a.resp.toFixed(2) : "")));
+    const wrap = h("div", { class: "tablewrap" }, h("table", { class: "feedtable" },
+      h("thead", null, h("tr", null, ...["Time", "Player", "Type", "Result", "Respect"].map((t) => h("th", null, t)))), body));
+    box.append(wrap, h("p", { class: "note" }, `Showing ${shown.length} of ${items.length} attacks, newest first.`));
+    if (items.length > shown.length) {
+      const more = h("button", { type: "button", textContent: "Show 300 more" });
+      more.addEventListener("click", () => { state.feedLimit += 300; renderFeed(); });
+      box.append(more);
+    }
+    return;
+  }
+  const by = new Map();
+  for (const x of items) { let g = by.get(x.a.aid); if (!g) { g = { name: x.a.an, id: x.a.aid, list: [], counted: 0 }; by.set(x.a.aid, g); } g.list.push(x); if (x.kind !== "none") g.counted++; }
+  const groups = [...by.values()].sort((a, b) => b.counted - a.counted || b.list.length - a.list.length);
+  for (const g of groups) {
+    g.list.sort((p, q) => p.a.t - q.a.t);
+    const strip = h("div", { class: "strip" });
+    for (const x of g.list) strip.append(h("div", { class: "sq " + x.kind, title: tip(x) }));
+    box.append(h("div", { class: "srow" },
+      h("div", { class: "who", title: g.name }, g.name, h("small", null, `${g.list.length} attacks · ${g.counted} counted`)), strip));
+  }
+  box.append(h("p", { class: "note" }, "Each square is one attack, oldest first. Hover a square for the time, result and target."));
+}
+
+function renderCheck() {
+  const panel = $("checkPanel"), box = $("check");
+  box.replaceChildren();
+  if (!state.attacks.length || !state.checks.length) { panel.hidden = true; return; }
+  panel.hidden = false;
+  const fid = parseInt($("factionId").value, 10) || 0;
+  const opts = { successOnly: $("optSuccess").checked, assistWarOnly: $("optAssistWar").checked, dualPayChain: $("optDualPay").checked };
+  const mine = state.attacks.filter((a) => isMine(a, fid, state.members));
+  const f = (n) => n.toLocaleString("en-US");
+  const head = ["Period", "Torn returned", "Not yours", "On your side", "Your attacks", "War", "Outside", "Chain", "Assists", "Skipped"];
+  const hasExpect = state.checks.some((c) => c.expect);
+  if (hasExpect) head.push("Torn chain report", "Difference");
+  const body = h("tbody");
+  const skipTotals = new Map();
+  for (const c of state.checks) {
+    const inWin = mine.filter((a) => a.t >= c.from / 1000 && a.t <= c.to / 1000);
+    const n = { war: 0, outside: 0, chain: 0, assist: 0, none: 0 };
+    let dualOverlaps = 0;
+    for (const a of inWin) {
+      const kinds = classifyKinds(a, opts);
+      if (!kinds.length) {
+        n.none++;
+        const why = skipReason(a, opts);
+        skipTotals.set(why, (skipTotals.get(why) || 0) + 1);
+      } else {
+        for (const kind of kinds) n[kind]++;
+        if (kinds.length > 1) dualOverlaps++;
+      }
+    }
+    const links = n.war + n.outside + n.chain - (c.kind === "chain" && opts.dualPayChain ? dualOverlaps : 0);
+    const cells = [h("td", { title: c.kind === "chain" ? "Chain period" : "Ranked war period" }, c.label),
+      ...[c.raw, c.notOurs + c.noAttacker, c.incoming, inWin.length, n.war, n.outside, n.chain, n.assist, n.none].map((v) => h("td", { class: "n" }, f(v)))];
+    if (hasExpect) cells.push(h("td", { class: "n" }, c.expect ? f(c.expect) : ""), h("td", { class: "n" }, c.expect ? (links - c.expect >= 0 ? "+" : "") + f(links - c.expect) : ""));
+    body.append(h("tr", null, ...cells));
+  }
+  box.append(h("div", { class: "tablewrap" }, h("table", { style: "min-width:720px" }, h("thead", null, h("tr", null, ...head.map((t) => h("th", null, t)))), body)));
+  const kinds = { war: 0, outside: 0, chain: 0, assist: 0, none: 0 };
+  for (const a of mine) {
+    const categories = classifyKinds(a, opts);
+    if (!categories.length) kinds.none++;
+    else for (const kind of categories) kinds[kind]++;
+  }
+  const lines = [
+    `Distinct attacks across all periods: ${f(mine.length)} (war ${f(kinds.war)}, outside ${f(kinds.outside)}, chain ${f(kinds.chain)}, assists ${f(kinds.assist)}, skipped ${f(kinds.none)}).`,
+    `Duplicate appearances across selected periods (each attack record retained once): ${f(state.dupes)}.`
+  ];
+  if (opts.dualPayChain) lines.push("Overlapping war/chain attacks count in both payout categories.");
+  if (skipTotals.size) lines.push("Skipped attacks: " + [...skipTotals].map(([k, v]) => `${k}: ${f(v)}`).join(", ") + ".");
+  for (const t of lines) box.append(h("p", { class: "note" }, t));
+  if (hasExpect) box.append(h("p", { class: "note" }, opts.dualPayChain
+    ? "Torn's chain report counts every hit in the chain, including war hits. With dual pay enabled, overlapping attacks are included in both payout categories; the difference compares distinct hits."
+    : "Torn's chain report counts every hit in the chain, war hits included. This app normally counts each attack once, as a war hit first, so a chain period's War + Outside + Chain should come close to Torn's figure."));
+}
+
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 2, 4, 8, 10]) if (m * p >= v) return m * p;
+  return 10 * p;
+}
+
+function renderChart(r) {
+  const box = $("chart");
+  box.replaceChildren();
+  if (!r || !r.rows.length) { box.append(h("div", { class: "empty" }, "The chart appears once attacks are loaded.")); return; }
+  const mode = $("chartMode").value;
+  const w = { war: num("wWar", 1), outside: num("wOutside", 0.5), chain: num("wChain", 0.5), assist: num("wAssist", 0.25) };
+  const val = (x, k) => mode === "score" ? x[k] * w[k] : x[k];
+  const data = r.rows.map((x) => ({ x, v: { war: val(x, "war"), outside: val(x, "outside"), chain: val(x, "chain"), assist: val(x, "assist") } }))
+    .map((d) => ({ ...d, sum: d.v.war + d.v.outside + d.v.chain + d.v.assist }))
+    .filter((d) => d.sum > 0)
+    .sort((a, b) => b.sum - a.sum)
+    .slice(0, parseInt($("chartTop").value, 10) || 15);
+  if (!data.length) { box.append(h("div", { class: "empty" }, "No hits to chart.")); return; }
+  const max = niceMax(Math.max(...data.map((d) => d.sum)));
+  const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const ticks = h("div", { class: "ticks" });
+  [0, 0.25, 0.5, 0.75, 1].forEach((f) => ticks.append(h("span", { style: `left:${f * 100}%` }, fmt(max * f))));
+  const wrap = h("div", { class: "chart", role: "img", ariaLabel: (mode === "score" ? "Weighted score" : "Hits") + " per member, stacked by war hits, outside hits, chain hits and assists" });
+  wrap.append(h("div", { class: "crow axis" }, h("span"), ticks, h("span")));
+  for (const d of data) {
+    const track = h("div", { class: "track" });
+    for (const k of ["war", "outside", "chain", "assist"]) {
+      const v = d.v[k];
+      if (v <= 0) continue;
+      const pct = (v / max) * 100;
+      track.append(h("div", { class: "seg " + k, style: `width:${pct}%`, title: `${d.x.name}: ${fmt(v)} ${k === "assist" ? "assists" : k + " hits"}` }, pct >= 8 ? fmt(v) : ""));
+    }
+    wrap.append(h("div", { class: "crow" }, h("div", { class: "who", title: d.x.name }, d.x.name), track, h("div", { class: "tot" }, fmt(d.sum))));
+  }
+  box.append(wrap);
+}
+
+function render() {
+  const led = $("ledger"), sum = $("summary");
+  led.replaceChildren(); sum.replaceChildren();
+  if (!state.attacks.length) { led.append(h("div", { class: "empty" }, "Fetch attacks or import a file to see the ledger.")); state.result = null; renderChart(null); renderFeed(); renderCheck(); return; }
+  const r = currentResult();
+  state.result = r;
+  renderChart(r);
+  renderFeed();
+  renderCheck();
+  if (!r.rows.length) {
+    const fidNow = parseInt($("factionId").value, 10) || 0;
+    const opts = { successOnly: $("optSuccess").checked, assistWarOnly: $("optAssistWar").checked, dualPayChain: $("optDualPay").checked };
+    const mine = state.attacks.filter((a) => isMine(a, fidNow, state.members));
+    const counted = mine.filter((a) => classifyKinds(a, opts).length > 0).length;
+    let why = `${state.attacks.length} attacks were loaded, ${mine.length} were made by your faction, and ${counted} count under the current settings.`;
+    if (!mine.length) why += " None matched your faction, so check the faction ID and that your key belongs to that faction.";
+    else if (!counted) why += " Check the period type and the options in Periods and Weights. Open \"Raw sample from Torn\" under the Fetch button to see what Torn sent.";
+    led.append(h("div", { class: "empty" }, why));
+    return;
+  }
+  const tot = (f) => r.rows.reduce((s, x) => s + x[f], 0);
+  const stat = (k, v) => h("div", null, h("div", { class: "k" }, k), h("div", { class: "v" }, v));
+  sum.append(
+    stat("Members who took part", String(r.rows.length)),
+    stat("War hits", tot("war").toLocaleString("en-US")),
+    stat("Outside hits", tot("outside").toLocaleString("en-US")),
+    stat("Chain hits", tot("chain").toLocaleString("en-US")),
+    stat("Assists", tot("assist").toLocaleString("en-US")),
+    stat("Total score", r.total.toLocaleString("en-US", { maximumFractionDigits: 2 }))
+  );
+  const figs = h("div", { class: "summary" },
+    stat("Pool", money(r.pool)),
+    stat("Faction cut", "- " + money(r.cut)),
+    ...(r.armoryFaction > 0 ? [stat("Armory costs (faction)", "- " + money(r.armoryFaction))] : []),
+    stat("Pay to members", money(r.net)),
+    stat("Base pay", money(r.baseTotal)),
+    stat("Split by score", money(r.remaining)),
+    ...(r.memberCosts
+      ? [stat("Armory costs", "- " + money(r.recovered)), stat("Total to pay out", money(r.finalTotal))]
+      : [stat("Total paid (rounded)", money(r.allocated))])
+  );
+  figs.style.cssText = "flex-basis:100%;padding-top:12px;border-top:1px solid var(--line);margin-bottom:0";
+  sum.append(figs);
+  const w = { war: num("wWar", 1), outside: num("wOutside", 0.5), chain: num("wChain", 0.5), assist: num("wAssist", 0.25) };
+  const head = h("tr", null, ...["Member", "War", "Outside", "Chain", "Assists", "Score", "Share", "Base", "Split", "Payout", ...(r.memberCosts ? ["Armory", "Final"] : []), "Paid"].map((t) => h("th", null, t)));
+  const body = h("tbody");
+  for (const x of r.rows) {
+    const paid = h("input", { type: "checkbox", checked: x.paid, ariaLabel: "Paid: " + x.name });
+    paid.addEventListener("change", () => { paid.checked ? state.excluded.delete(x.id) : state.excluded.add(x.id); render(); });
+    const parts = [["war", x.war * w.war], ["outside", x.outside * w.outside], ["chain", x.chain * w.chain], ["assist", x.assist * w.assist]];
+    const bar = h("div", { class: "bar" });
+    for (const [kname, val] of parts) if (val > 0 && x.score > 0) bar.append(h("span", { style: `width:${(val / x.score) * 100}%;background:var(--${kname})` }));
+    const tr = h("tr", { class: x.paid ? "" : "off" },
+      h("td", { class: "name link", title: "Show " + x.name + "'s attacks", onclick: () => {
+        if ([...$("feedMember").options].some((o) => o.value === String(x.id))) {
+          $("feedMember").value = String(x.id); renderFeed();
+          $("feedPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } }, x.name, h("small", null, "[" + x.id + "]")),
+      h("td", { class: "n" }, String(x.war)),
+      h("td", { class: "n" }, String(x.outside)),
+      h("td", { class: "n" }, String(x.chain)),
+      h("td", { class: "n" }, String(x.assist)),
+      h("td", { class: "n" }, x.score.toLocaleString("en-US", { maximumFractionDigits: 2 }), bar),
+      h("td", { class: "n" }, (x.share * 100).toFixed(2) + "%"),
+      h("td", { class: "n" }, money(x.base)),
+      h("td", { class: "n" }, money(x.split)),
+      h("td", { class: "n" }, money(x.payout)),
+      ...(r.memberCosts ? [h("td", { class: "n" }, x.cost ? "- " + money(x.cost) : "$0"), h("td", { class: "n", style: "font-weight:600" }, money(x.final))] : []),
+      h("td", null, paid));
+    body.append(tr);
+  }
+  const foot = h("tfoot", null, h("tr", null,
+    h("td", null, "Total"), h("td", { class: "n" }, String(tot("war"))), h("td", { class: "n" }, String(tot("outside"))), h("td", { class: "n" }, String(tot("chain"))), h("td", { class: "n" }, String(tot("assist"))),
+    h("td", { class: "n" }, r.total.toLocaleString("en-US", { maximumFractionDigits: 2 })),
+    h("td", { class: "n" }, r.total > 0 ? "100%" : "0%"), h("td", { class: "n" }, money(r.baseTotal)), h("td", { class: "n" }, money(r.remaining)), h("td", { class: "n" }, money(r.allocated)),
+    ...(r.memberCosts ? [h("td", { class: "n" }, "- " + money(r.recovered)), h("td", { class: "n" }, money(r.finalTotal))] : []), h("td")));
+  led.append(h("table", null, h("thead", null, head), body, foot));
+  if (r.baseOver) led.append(h("p", { class: "note", style: "color:var(--bad)" }, `Base pay (${money(r.baseTotal)}) is more than the ${money(r.net)} available after the cut, so nothing is left to split by score. Lower the base rates or raise the pool.`));
+  if (r.armoryFaction > 0) led.append(h("p", { class: "note" }, `The faction is covering ${money(r.armoryFaction)} of armory items, taken off the pool before the split.`));
+  if (r.memberCosts && r.owedTotal > 0) led.append(h("p", { class: "note", style: "color:var(--bad)" }, `Some armory costs are higher than the member's payout. ${money(r.owedTotal)} is still owed to the faction.`));
+  const d = Math.round(r.diff);
+  if (d !== 0 && !r.baseOver) led.append(h("p", { class: "note" }, `Rounding makes the total paid ${money(Math.abs(d))} ${d > 0 ? "more" : "less"} than the ${money(r.net)} available.`));
+}
+
+/* ---------- export ---------- */
+function paidRows() { return state.result ? state.result.rows.filter((x) => x.paid && x.final > 0) : []; }
+$("copyBtn").addEventListener("click", async () => {
+  const lines = paidRows().map((x) => `${x.name} [${x.id}]: ${money(x.final)}`);
+  if (!lines.length) return setStatus("Nothing to copy yet.", true);
+  try { await navigator.clipboard.writeText(lines.join("\n")); setStatus("Payout list copied."); }
+  catch (e) { setStatus("Your browser blocked copying. Use Download CSV instead.", true); }
+});
+$("csvBtn").addEventListener("click", () => {
+  if (!state.result) return setStatus("Nothing to export yet.", true);
+  const esc = (s) => '"' + String(s).replace(/"/g, '""') + '"';
+  const rows = [["Name", "ID", "War hits", "Outside hits", "Chain hits", "Assists", "Score", "Share %", "Base", "Split", "Payout", "Armory cost", "Final", "Paid"].join(",")];
+  for (const x of state.result.rows) rows.push([esc(x.name), x.id, x.war, x.outside, x.chain, x.assist, x.score, (x.share * 100).toFixed(4), Math.round(x.base), Math.round(x.split), x.payout, x.cost, x.final, x.paid ? "yes" : "no"].join(","));
+  const a = h("a", { href: URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" })), download: "torn-war-payout.csv" });
+  document.body.append(a); a.click(); a.remove();
+});
+
+/* ---------- import ---------- */
+$("importBtn").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    const list = Array.isArray(j) ? j : listAttacks(j);
+    const seen = new Map();
+    for (const a of list) { const n = normalizeAttack(a, "war"); if (n && !seen.has(n.id)) seen.set(n.id, n); }
+    if (!seen.size) throw new Error("No attacks with a known attacker were found in that file.");
+    if (!parseInt($("factionId").value, 10)) throw new Error("Enter your faction ID first so enemy attackers are left out.");
+    state.attacks = [...seen.values()]; state.excluded = new Set();
+    for (const n of state.attacks) if (!n.an) n.an = state.members.get(n.aid) || ("Player " + n.aid);
+    setStatus(`Imported ${state.attacks.length} attacks.`);
+    render();
+  } catch (err) { setStatus(err.message || "That file could not be read.", true); }
+  e.target.value = "";
+});
+
+/* ---------- official report calculation (userscript parity) ---------- */
+function reportStatus(message, isError = false) {
+  const el = $("reportStatus");
+  el.textContent = message;
+  el.className = "status" + (isError ? " err" : "");
+}
+
+function reportMoney(id) {
+  const value = $(id).value.replace(/[^0-9.]/g, "");
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+const REPORT_SETTING_IDS = [
+  "reportRankId", "reportChainIds", "reportBasis", "reportRounding", "pool", "cut", "cutFixed",
+  "rWar", "rChain", "rRetal", "rAssist", "rRespect", "rounding"
+];
+
+function loadReportSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("tornReportSettings") || "{}");
+    for (const id of REPORT_SETTING_IDS) {
+      if (typeof saved[id] === "string" && $(id)) $(id).value = saved[id];
+    }
+    if (typeof saved.dualPayChain === "boolean") $("optDualPay").checked = saved.dualPayChain;
+    if (typeof saved.successfulHitsOnly === "boolean") $("optSuccess").checked = saved.successfulHitsOnly;
+  } catch (error) {
+    reportStatus("Saved report settings could not be read: " + error.message, true);
+  }
+  const full = (window.location.hash || "") + "&" + (window.location.search || "");
+  const rankMatch = full.match(/rankID=(\d+)/i);
+  const chainMatch = full.match(/chain(?:ID)?[=/](\d+)/i);
+  if (rankMatch) $("reportRankId").value = rankMatch[1];
+  if (chainMatch) appendReportChainId(chainMatch[1]);
+}
+
+function appendReportChainId(id) {
+  const values = $("reportChainIds").value.split(",").map((x) => x.trim()).filter(Boolean);
+  if (!values.includes(id)) values.push(id);
+  $("reportChainIds").value = values.join(", ");
+}
+
+function saveReportSettings() {
+  const saved = {};
+  for (const id of REPORT_SETTING_IDS) saved[id] = $(id).value;
+  saved.dualPayChain = $("optDualPay").checked;
+  saved.successfulHitsOnly = $("optSuccess").checked;
+  try {
+    localStorage.setItem("tornReportSettings", JSON.stringify(saved));
+    reportStatus("Payout settings saved in this browser.");
+  } catch (error) {
+    reportStatus("Could not save payout settings: " + error.message, true);
+  }
+}
+
+async function loadRecentReportChains() {
+  const button = $("reportAutoChains");
+  button.disabled = true;
+  try {
+    const k = key();
+    reportStatus("Loading recent chains...");
+    const data = await apiGet(`${V1}/faction/?selections=chains&key=${encodeURIComponent(k)}`);
+    const ids = Object.keys(data.chains || {}).slice(-10);
+    if (!ids.length) {
+      reportStatus("Torn returned no chains.", true);
+      return;
+    }
+    $("reportChainIds").value = ids.join(", ");
+    reportStatus(`Loaded ${ids.length} recent chain IDs.`);
+  } catch (error) {
+    reportStatus(error.message || String(error), true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+const REPORT_SUCCESSFUL_RESULTS = new Set(["Attacked", "Hospitalized", "Mugged"]);
+const REPORT_UNSUCCESSFUL_RESULTS = new Set(["Lost", "Stalemate", "Escape", "Interrupted", "Timeout", "Assist", "Special"]);
+
+function recalculateReportAttackHistory() {
+  const context = state.reportAttackContext;
+  if (!context) return;
+
+  const successOnly = $("optSuccess").checked;
+  const dualPayChain = $("optDualPay").checked;
+  const details = [];
+  const successfulWarHits = new Map();
+  const successfulChainHits = new Map();
+  let eligibleHits = 0;
+  let successfulHits = 0;
+
+  for (const member of Object.values(state.reportStats)) {
+    member.warHits = 0;
+    member.chainHits = 0;
+    member.successfulWarHits = 0;
+    member.successfulChainHits = 0;
+  }
+
+  for (const attack of context.attacks) {
+    const started = Number(attack.started);
+    if (!Number.isFinite(started)) throw new Error("Torn attack history returned an attack without a valid start time.");
+    const attackerId = String(attack.attacker?.id || "");
+    if (!context.validMemberIds.has(attackerId)) continue;
+
+    const inWar = context.warStart > 0 && context.warEnd > 0 && started >= context.warStart && started <= context.warEnd;
+    const defenderFactionId = String(attack.defender?.faction?.id || "");
+    const isWarHit = inWar && context.enemyFactionIds.has(defenderFactionId);
+    const chain = context.chainWindows.find((window) => started >= window.start && started <= window.end);
+    if (!isWarHit && !chain) continue;
+
+    const result = String(attack.result || "");
+    const counted = REPORT_SUCCESSFUL_RESULTS.has(result);
+    if (!counted && !REPORT_UNSUCCESSFUL_RESULTS.has(result)) {
+      throw new Error(`Torn returned an unrecognized attack result "${result}"; refusing to guess whether it should be paid.`);
+    }
+
+    const isChainHit = Boolean(chain) && (dualPayChain || !isWarHit);
+    const isHitAttempt = result !== "Assist" && result !== "Special";
+    const payable = isHitAttempt && (!successOnly || counted);
+    const chainId = chain ? String(chain.chainId) : "";
+    details.push({
+      attackerId,
+      type: isWarHit ? "war" : "chain",
+      isWarHit,
+      isChainHit,
+      counted,
+      payable,
+      chainId,
+      code: String(attack.code || ""),
+      started,
+      result,
+      isHitAttempt,
+      target: attack.defender?.name || (attack.defender?.id ? `Player [${attack.defender.id}]` : "Unknown target")
+    });
+
+    if (isHitAttempt) eligibleHits++;
+    if (isHitAttempt && counted) successfulHits++;
+    if (!payable) continue;
+    const member = state.reportStats[attackerId];
+    if (isWarHit) {
+      member.warHits++;
+      if (counted) {
+        member.successfulWarHits++;
+        successfulWarHits.set(attackerId, (successfulWarHits.get(attackerId) || 0) + 1);
+      }
+    }
+    if (isChainHit) {
+      member.chainHits++;
+      if (counted) {
+        member.successfulChainHits++;
+        const key = `${chainId}_${attackerId}`;
+        successfulChainHits.set(key, (successfulChainHits.get(key) || 0) + 1);
+      }
+    }
+  }
+
+  if (!details.length && context.reportAttemptCount > 0) {
+    throw new Error("No war or selected-chain attacks matched the downloaded history.");
+  }
+
+  for (const row of state.reportWarDiagnostics) {
+    const memberWarDetails = details.filter((attack) => attack.attackerId === String(row.memberId) && attack.isWarHit && attack.isHitAttempt);
+    row.warHitsForPayout = memberWarDetails.filter((attack) => attack.payable).length;
+    row.successfulWarHits = successfulWarHits.get(String(row.memberId)) || 0;
+  }
+  for (const row of state.reportChainDiagnostics) {
+    const chainAttacks = Number.parseInt(row.chainReportAttacks, 10) || 0;
+    const chainWarAttacks = Number.parseInt(row.chainReportWar, 10) || 0;
+    row.chainHitsReportedForPayout = row.rankId
+      ? Math.max(0, chainAttacks - chainWarAttacks) + (dualPayChain ? chainWarAttacks : 0)
+      : chainAttacks;
+    const memberChainDetails = details.filter((attack) =>
+      attack.attackerId === String(row.memberId) && attack.chainId === String(row.chainId) && attack.isChainHit && attack.isHitAttempt
+    );
+    row.chainHitsForPayout = memberChainDetails.filter((attack) => attack.payable).length;
+    row.successfulChainHits = successfulChainHits.get(`${row.chainId}_${row.memberId}`) || 0;
+  }
+
+  state.reportAttackDetails = details;
+  state.reportFilterSummary = {
+    eligibleHits,
+    successfulHits,
+    reportAttemptCount: context.reportAttemptCount,
+    successfulHitsOnly: successOnly
+  };
+}
+
+async function fetchOfficialReports() {
+  const button = $("reportGo");
+  button.disabled = true;
+  $("reportLedger").replaceChildren(h("div", { class: "empty" }, "Fetching official reports..."));
+  $("reportSummary").replaceChildren();
+  for (const id of ["reportCsvBtn", "reportDiagBtn", "reportWarCsvBtn"]) $(id).hidden = true;
+  state.reportStats = {};
+  state.reportResult = null;
+  state.reportChainDiagnostics = [];
+  state.reportWarDiagnostics = [];
+  state.reportAttackContext = null;
+  state.reportAttackDetails = [];
+  state.reportFilterSummary = null;
+  state.reportHistoryLoaded = false;
+
+  try {
+    const k = key();
+    const rankId = $("reportRankId").value.trim();
+    const chainIds = [...new Set($("reportChainIds").value.split(",").map((x) => x.trim()).filter(Boolean))];
+    if (!rankId && !chainIds.length) throw new Error("Enter a ranked war ID or at least one chain ID.");
+    if (rankId && !/^\d+$/.test(rankId)) throw new Error("Ranked war ID must contain digits only.");
+    if (chainIds.some((id) => !/^\d+$/.test(id))) throw new Error("Chain IDs must contain digits only.");
+
+    reportStatus("Checking faction...");
+    const profile = await apiGet(`${V1}/user/?selections=profile&key=${encodeURIComponent(k)}`);
+    const factionId = String(profile.faction?.faction_id || "");
+    if (!factionId || factionId === "0") throw new Error("The API key's user is not in a faction.");
+    if ($("factionId").value.trim() && $("factionId").value.trim() !== factionId) {
+      throw new Error(`Faction ID mismatch: this API key belongs to faction ${factionId}.`);
+    }
+    $("factionId").value = factionId;
+
+    const basic = await apiGet(`${V1}/faction/${encodeURIComponent(factionId)}?selections=basic&key=${encodeURIComponent(k)}`);
+    const factionMembers = basic.members || {};
+    const validMembers = new Set(Object.keys(factionMembers));
+    if (!validMembers.size) throw new Error("Torn returned no faction members.");
+    const stats = {};
+    for (const [id, info] of Object.entries(factionMembers)) {
+      stats[id] = { id, name: info.name || `Player [${id}]`, warHits: 0, warReportHits: 0, warScore: 0, chainHits: 0, chainReportHits: 0, chainHitsIncludingWar: 0, retals: 0, assists: 0, respect: 0 };
+    }
+
+    let warStart = 0, warEnd = 0;
+    const enemyFactionIds = new Set();
+    const chainWindows = [];
+    if (rankId) {
+      reportStatus(`Fetching ranked war #${rankId}...`);
+      const response = await apiGet(`${V1}/torn/${encodeURIComponent(rankId)}?selections=rankedwarreport&key=${encodeURIComponent(k)}`);
+      const report = response.rankedwarreport;
+      const factionReport = report?.factions?.[factionId];
+      if (!factionReport) throw new Error(`Ranked war #${rankId} has no report for faction ${factionId}.`);
+      warStart = Number(report.war?.start) || 0;
+      warEnd = Number(report.war?.end) || 0;
+      for (const enemyId of Object.keys(report.factions || {})) {
+        if (String(enemyId) !== factionId) enemyFactionIds.add(String(enemyId));
+      }
+      for (const [id, member] of Object.entries(factionReport.members || {})) {
+        state.reportWarDiagnostics.push({
+          rankId,
+          factionId,
+          memberId: id,
+          memberName: member.name || factionMembers[id]?.name || "",
+          warReportStart: warStart,
+          warReportEnd: warEnd,
+          attacks: member.attacks ?? "",
+          score: member.score ?? "",
+          successfulWarHits: 0
+        });
+        if (!validMembers.has(id)) continue;
+        stats[id].warHits = Number.parseInt(member.attacks, 10) || 0;
+        stats[id].warReportHits = stats[id].warHits;
+        stats[id].warScore = Number.parseFloat(member.score) || 0;
+      }
+    }
+    if (rankId && (!warStart || !warEnd || !enemyFactionIds.size)) {
+      throw new Error(`Ranked war #${rankId} is missing its time window or opposing faction details.`);
+    }
+
+    for (let index = 0; index < chainIds.length; index++) {
+      const chainId = chainIds[index];
+      reportStatus(`Fetching chain #${chainId} (${index + 1}/${chainIds.length})...`);
+      const response = await apiGet(`${V1}/torn/${encodeURIComponent(chainId)}?selections=chainreport&key=${encodeURIComponent(k)}`);
+      const report = response.chainreport;
+      if (!report?.members) throw new Error(`Chain #${chainId} returned no member report.`);
+      if (warStart && warEnd && report.start && report.end &&
+          (report.end < warStart - 3600 || report.start > warEnd + 3600)) {
+        reportStatus(`Skipping chain #${chainId}: it does not overlap ranked war #${rankId}.`);
+        continue;
+      }
+      const chainStart = Number(report.start);
+      const chainEnd = Number(report.end);
+      if (!Number.isFinite(chainStart) || !Number.isFinite(chainEnd) || chainStart <= 0 || chainEnd < chainStart) {
+        throw new Error(`Chain #${chainId} is missing a valid time window; attack-history payouts cannot verify its attacks.`);
+      }
+      chainWindows.push({ chainId, start: chainStart, end: chainEnd });
+      for (const [id, member] of Object.entries(report.members)) {
+        if (!validMembers.has(id)) continue;
+        const totalChainAttacks = Number.parseInt(member.attacks, 10) || 0;
+        const chainWarAttacks = Number.parseInt(member.war, 10) || 0;
+        const retals = Number.parseInt(member.retaliation, 10) ||
+          Number.parseInt(member.retaliations, 10) ||
+          Number.parseInt(member.retal, 10) ||
+          Number.parseInt(member.retals, 10) || 0;
+        const assists = Number.parseInt(member.assist, 10) || Number.parseInt(member.assists, 10) || 0;
+        const respect = Number.parseFloat(member.respect) || 0;
+        const chainHits = rankId ? Math.max(0, totalChainAttacks - chainWarAttacks) : totalChainAttacks;
+
+        state.reportChainDiagnostics.push({
+          rankId,
+          chainId,
+          memberId: id,
+          memberName: factionMembers[id]?.name || member.name || "",
+          warReportStart: warStart,
+          warReportEnd: warEnd,
+          rankedWarAttacks: stats[id].warHits,
+          rankedWarScore: stats[id].warScore,
+          chainReportAttacks: member.attacks ?? "",
+          chainReportWar: member.war ?? "",
+          chainHitsForPayout: chainHits,
+          chainHitsIncludingWar: totalChainAttacks,
+          successfulChainHits: 0,
+          assists: member.assist ?? member.assists ?? 0,
+          retaliation: member.retaliation ?? member.retaliations ?? member.retal ?? member.retals ?? 0,
+          respect: member.respect ?? 0
+        });
+
+        stats[id].chainHits += chainHits;
+        stats[id].chainReportHits += chainHits;
+        stats[id].chainHitsIncludingWar += totalChainAttacks;
+        stats[id].retals += retals;
+        stats[id].assists += assists;
+        stats[id].respect += respect;
+      }
+      if (index < chainIds.length - 1) await sleep(650);
+    }
+
+    const windows = [
+      ...(warStart && warEnd ? [{ start: warStart, end: warEnd }] : []),
+      ...chainWindows
+    ];
+    if (!windows.length) throw new Error("No valid war or chain time windows are available to verify attack-history payouts.");
+    const reportAttemptCount = Object.values(stats).reduce(
+      (total, member) => total + member.warReportHits + member.chainReportHits, 0
+    );
+    const from = Math.min(...windows.map((window) => window.start));
+    const to = Math.max(...windows.map((window) => window.end));
+    reportStatus("Fetching attack history to verify hit outcomes...");
+    state.debug = null;
+    const attacks = await fetchRange(from * 1000, to * 1000, k, (count) =>
+      reportStatus(`Checking attack history: ${count} records fetched...`));
+    if (!attacks.length && reportAttemptCount > 0) {
+      throw new Error("Torn returned no attack records for periods with reported attacks.");
+    }
+
+    state.reportStats = stats;
+    state.reportAttackContext = { attacks, validMemberIds: validMembers, warStart, warEnd, enemyFactionIds, chainWindows, reportAttemptCount };
+    recalculateReportAttackHistory();
+    state.reportHistoryLoaded = true;
+    renderOfficialReportPayout();
+    $("reportCsvBtn").hidden = false;
+    $("reportDiagBtn").hidden = !state.reportChainDiagnostics.length;
+    $("reportWarCsvBtn").hidden = !state.reportWarDiagnostics.length;
+    reportStatus(`Reports and attack history loaded: ${state.reportWarDiagnostics.length} ranked-war member rows, ${state.reportChainDiagnostics.length} chain member rows, and ${attacks.length} attacks checked.`);
+  } catch (error) {
+    state.reportStats = {};
+    state.reportResult = null;
+    state.reportAttackContext = null;
+    state.reportAttackDetails = [];
+    state.reportFilterSummary = null;
+    state.reportHistoryLoaded = false;
+    $("reportSummary").replaceChildren();
+    $("reportLedger").replaceChildren(h("div", { class: "empty" }, error.message || String(error)));
+    reportStatus(error.message || String(error), true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function renderOfficialReportPayout() {
+  const grossPool = reportMoney("pool");
+  const cutPct = Math.min(100, Math.max(0, num("cut", 0)));
+  const cutFixed = reportMoney("cutFixed");
+  const cutAmount = Math.min(grossPool, grossPool * cutPct / 100 + cutFixed);
+  const memberPool = grossPool - cutAmount;
+  const basis = $("reportBasis").value;
+  const rates = {
+    war: reportMoney("rWar"),
+    chain: reportMoney("rChain"),
+    retal: reportMoney("rRetal"),
+    assist: reportMoney("rAssist"),
+    respect: reportMoney("rRespect")
+  };
+  const includeWarHitsInChainBonus = $("optDualPay").checked;
+  const members = Object.values(state.reportStats).map((m) => ({ ...m })).filter((m) =>
+    m.warHits || m.warScore || m.chainHits || m.retals || m.assists || m.respect
+  );
+  let totalMetric = 0, baseTotal = 0;
+  for (const m of members) {
+    m.basePay = m.warHits * rates.war + m.chainHits * rates.chain +
+      m.retals * rates.retal + m.assists * rates.assist + m.respect * rates.respect;
+    baseTotal += m.basePay;
+    if (basis === "score") totalMetric += m.warScore;
+    else if (basis === "warhits") totalMetric += m.warHits;
+    else if (basis === "respect") totalMetric += m.respect;
+  }
+  const remainder = Math.max(0, memberPool - baseTotal);
+  const perUnit = basis !== "none" && totalMetric > 0 ? remainder / totalMetric : 0;
+  for (const m of members) {
+    const metric = basis === "score" ? m.warScore :
+      basis === "warhits" ? m.warHits :
+      basis === "respect" ? m.respect : 0;
+    m.poolShare = metric * perUnit;
+    m.finalPay = roundTo(m.basePay + m.poolShare, $("reportRounding").value);
+  }
+  members.sort((a, b) => b.finalPay - a.finalPay || a.name.localeCompare(b.name));
+  const totalPaid = members.reduce((sum, m) => sum + m.finalPay, 0);
+  state.reportResult = { rows: members, grossPool, cutAmount, memberPool, baseTotal, remainder, totalPaid, basis, totalMetric };
+
+  const total = (field) => members.reduce((sum, m) => sum + m[field], 0);
+  const summary = $("reportSummary");
+  summary.replaceChildren(
+    h("div", null, h("div", { class: "k" }, "Members"), h("div", { class: "v" }, String(members.length))),
+    h("div", null, h("div", { class: "k" }, "War hits"), h("div", { class: "v" }, String(total("warHits")))),
+    h("div", null, h("div", { class: "k" }, "War score"), h("div", { class: "v" }, total("warScore").toLocaleString("en-US", { maximumFractionDigits: 2 }))),
+    h("div", null, h("div", { class: "k" }, "Chain hits for payout"), h("div", { class: "v" }, String(total("chainHits")))),
+    h("div", null, h("div", { class: "k" }, "Retals"), h("div", { class: "v" }, String(total("retals")))),
+    h("div", null, h("div", { class: "k" }, "Assists"), h("div", { class: "v" }, String(total("assists")))),
+    h("div", null, h("div", { class: "k" }, "Chain respect"), h("div", { class: "v" }, total("respect").toLocaleString("en-US", { maximumFractionDigits: 2 }))),
+    h("div", null, h("div", { class: "k" }, "Pool"), h("div", { class: "v" }, money(grossPool))),
+    h("div", null, h("div", { class: "k" }, "Faction cut"), h("div", { class: "v" }, "- " + money(cutAmount))),
+    h("div", null, h("div", { class: "k" }, "Direct pay"), h("div", { class: "v" }, money(baseTotal))),
+    h("div", null, h("div", { class: "k" }, "Remainder"), h("div", { class: "v" }, money(basis === "none" ? 0 : remainder))),
+    h("div", null, h("div", { class: "k" }, "Total paid (rounded)"), h("div", { class: "v" }, money(totalPaid)))
+  );
+
+  const head = h("tr", null, ...["Member", "War hits", "War score", "Chain hits", "Retals", "Assists", "Respect", "Base", "Pool share", "Total pay"].map((x) => h("th", null, x)));
+  const body = h("tbody");
+  for (const m of members) {
+    const memberDetails = state.reportAttackDetails.filter((attack) => attack.attackerId === m.id);
+    const warDetails = memberDetails.filter((attack) => attack.isWarHit && attack.isHitAttempt);
+    const chainDetails = memberDetails.filter((attack) => attack.isChainHit && attack.isHitAttempt);
+    const warReportCount = m.warReportHits;
+    const chainReportCount = includeWarHitsInChainBonus ? m.chainHitsIncludingWar : m.chainReportHits;
+    const warTitle = `Attack history: ${warDetails.length} hit attempts, ${warDetails.filter((attack) => attack.counted).length} successful. Ranked-war report: ${warReportCount}.`;
+    const chainTitle = `Attack history: ${chainDetails.length} hit attempts, ${chainDetails.filter((attack) => attack.counted).length} successful. Chain report under current dual-pay setting: ${chainReportCount}.`;
+    const payTitle = `${m.warHits} war hits × ${money(rates.war)} + ${m.chainHits} chain hits × ${money(rates.chain)} + ${m.retals} retals × ${money(rates.retal)} + ${m.assists} assists × ${money(rates.assist)} + ${m.respect.toLocaleString("en-US", { maximumFractionDigits: 2 })} respect × ${money(rates.respect)}.`;
+    body.append(h("tr", null,
+      h("td", { class: "name" }, m.name, h("small", null, "[" + m.id + "]")),
+      h("td", { class: "n report-metric", title: warTitle }, String(m.warHits)),
+      h("td", { class: "n" }, m.warScore.toLocaleString("en-US", { maximumFractionDigits: 2 })),
+      h("td", { class: "n report-metric", title: chainTitle }, String(m.chainHits)),
+      h("td", { class: "n" }, String(m.retals)),
+      h("td", { class: "n" }, String(m.assists)),
+      h("td", { class: "n" }, m.respect.toLocaleString("en-US", { maximumFractionDigits: 2 })),
+      h("td", { class: "n report-metric", title: payTitle }, money(m.basePay)),
+      h("td", { class: "n", title: basis === "none" ? "Remainder split is disabled." : `${m.poolShare ? money(m.poolShare) : "$0.00"} remainder share, using ${basis}.` }, money(m.poolShare)),
+      h("td", { class: "n", title: `Base pay ${money(m.basePay)} plus pool share ${money(m.poolShare)}.` }, money(m.finalPay))
+    ));
+  }
+  $("reportLedger").replaceChildren(h("table", null, h("thead", null, head), body));
+  const difference = Math.round(totalPaid - memberPool);
+  if (baseTotal > memberPool) {
+    $("reportLedger").append(h("p", { class: "note", style: "color:var(--bad)" },
+      `Base pay (${money(baseTotal)}) exceeds the member pool (${money(memberPool)}); no remainder is split.`));
+  } else if (basis === "none") {
+    $("reportLedger").append(h("p", { class: "note" }, "The remaining pool was intentionally not split."));
+  } else if (totalMetric <= 0) {
+    $("reportLedger").append(h("p", { class: "note" }, "There is no activity for the selected split basis, so the remainder was not split."));
+  } else if (difference) {
+    $("reportLedger").append(h("p", { class: "note" },
+      `Per-member rounding makes the total ${money(Math.abs(difference))} ${difference > 0 ? "more" : "less"} than the available member pool.`));
+  }
+
+  const filterSummary = state.reportFilterSummary;
+  if (filterSummary) {
+    const differenceInAttempts = filterSummary.eligibleHits - filterSummary.reportAttemptCount;
+    const isMismatch = differenceInAttempts !== 0;
+    $("reportLedger").append(h("p", {
+      class: "note",
+      style: isMismatch ? "color:var(--bad)" : ""
+    }, `${filterSummary.successfulHits} successful, ${filterSummary.eligibleHits - filterSummary.successfulHits} unsuccessful of ${filterSummary.eligibleHits} hit attempts. ${filterSummary.successfulHitsOnly ? "Unsuccessful attacks are excluded" : "Unsuccessful hit attempts are included"} in payout. Report reference: ${filterSummary.reportAttemptCount} attacks.${isMismatch ? ` These totals do not reconcile (difference ${differenceInAttempts > 0 ? "+" : ""}${differenceInAttempts}); check attack-history coverage and report windows. Payout uses the attack-history counts.` : " The totals reconcile."}`));
+  }
+  renderReportAttackBreakdown($("reportLedger"));
+}
+
+function renderReportAttackBreakdown(container) {
+  const details = state.reportAttackDetails;
+  if (!details.length) return;
+  const rows = new Map();
+  for (const attack of details) {
+    if (!rows.has(attack.attackerId)) rows.set(attack.attackerId, []);
+    rows.get(attack.attackerId).push(attack);
+  }
+  const breakdown = h("details", { class: "report-breakdown" });
+  breakdown.append(h("summary", null, "Attack-history breakdown (expand to audit individual attacks)"));
+  breakdown.append(h("div", { class: "report-breakdown-legend" },
+    h("span", null, "Green: war"), h("span", null, "Blue: chain"),
+    h("span", null, "Split: dual-pay overlap"), h("span", null, "Red: unsuccessful and excluded"),
+    h("span", null, "Amber: unsuccessful but included"), h("span", null, "Gray: assist/special")
+  ));
+
+  for (const [memberId, attacks] of rows) {
+    const squares = h("div", { class: "report-squares" });
+    for (const attack of attacks.sort((a, b) => a.started - b.started)) {
+      let cls = "war";
+      if (attack.result === "Assist" || attack.result === "Special") cls = "assist";
+      else if (!attack.counted) cls = attack.payable ? "failed-paid" : "failed";
+      else if (attack.isWarHit && attack.isChainHit) cls = "both";
+      else if (attack.isChainHit) cls = "chain";
+      const time = new Date(attack.started * 1000).toLocaleString();
+      const square = h("span", {
+        class: `report-square ${cls}`,
+        title: `${time} · ${attack.result || "Unknown result"} · ${attack.target} · ${attack.isWarHit && attack.isChainHit ? "War + chain" : attack.type === "war" ? "War" : "Chain"} · ${attack.payable ? "Included in payout" : "Not paid"}`
+      });
+      if (attack.code && !attack.code.startsWith("DEMO-")) {
+        const link = h("a", { href: `https://www.torn.com/loader.php?sid=attack&user2ID=${encodeURIComponent(attack.attackerId)}&ID=${encodeURIComponent(attack.code)}`, target: "_blank", rel: "noopener noreferrer", "aria-label": `Open attack ${attack.code}` });
+        link.append(square);
+        squares.append(link);
+      } else squares.append(square);
+    }
+    const member = state.reportStats[memberId];
+    breakdown.append(h("div", { class: "report-breakdown-row" },
+      h("div", { class: "report-breakdown-name" }, member?.name || `Player [${memberId}]`, h("small", null, ` · ${attacks.length} attacks`)),
+      squares
+    ));
+  }
+  container.append(breakdown);
+}
+
+function downloadReportCsv(filename, rows) {
+  const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const link = h("a", { href: URL.createObjectURL(blob), download: filename });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function csvCell(value) {
+  return '"' + String(value ?? "").replace(/"/g, '""') + '"';
+}
+
+function exportOfficialPayouts() {
+  if (!state.reportResult) return;
+  const columns = ["Member", "War Report Hits", "War Hits Paid", "Successful War Hits", "War Score",
+    "Chain Report Hits (excluding war)", "Chain Report Hits for Current Dual-Pay Setting", "Chain Hits Paid",
+    "Successful Chain Hits", "Retals", "Assists", "Chain Respect",
+    "Base Pay", "Pool Bonus", "Total Paycheck"];
+  const rows = [columns.join(",")];
+  for (const m of state.reportResult.rows) {
+    rows.push([
+      csvCell(m.name), m.warReportHits, m.warHits, m.successfulWarHits, m.warScore.toFixed(2),
+      m.chainReportHits, $("optDualPay").checked ? m.chainHitsIncludingWar : m.chainReportHits,
+      m.chainHits, m.successfulChainHits, m.retals, m.assists,
+      m.respect.toFixed(2), Math.round(m.basePay), Math.round(m.poolShare), Math.round(m.finalPay)
+    ].join(","));
+  }
+  downloadReportCsv("Faction_War_Payslips.csv", rows);
+}
+
+function exportOfficialChainDiagnostics() {
+  const groups = new Map();
+  for (const row of state.reportChainDiagnostics) {
+    const reportKey = `${row.rankId}_${row.chainId}`;
+    if (!groups.has(reportKey)) groups.set(reportKey, []);
+    groups.get(reportKey).push(row);
+  }
+  const columns = ["rankId", "chainId", "memberId", "memberName", "warReportStart", "warReportEnd",
+    "rankedWarAttacks", "warHitsForPayout", "successfulWarHits", "rankedWarScore",
+    "chainReportAttacks", "chainReportWar", "chainHitsReportedForPayout", "chainHitsForPayout",
+    "successfulChainHits", "chainHitsIncludingWar", "assists", "retaliation", "respect"];
+  for (const rows of groups.values()) {
+    const csv = [columns.map(csvCell).join(","), ...rows.map((row) =>
+      columns.map((column) => csvCell(row[column])).join(","))];
+    downloadReportCsv(`Faction_War_${rows[0].rankId}_Chain_${rows[0].chainId}_API_Diagnostics.csv`, csv);
+  }
+}
+
+function exportOfficialWarReport() {
+  if (!state.reportWarDiagnostics.length) return;
+  const columns = ["rankId", "factionId", "memberId", "memberName", "warReportStart", "warReportEnd", "attacks", "warHitsForPayout", "successfulWarHits", "score"];
+  const csv = [columns.map(csvCell).join(","),
+    ...state.reportWarDiagnostics.map((row) => columns.map((column) => csvCell(row[column])).join(","))];
+  downloadReportCsv(`Faction_Ranked_War_${state.reportWarDiagnostics[0].rankId}_Report.csv`, csv);
+}
+
+function applyReportUrlIds() {
+  const full = (window.location.hash || "") + "&" + (window.location.search || "");
+  const rankMatch = full.match(/rankID=(\d+)/i);
+  const chainMatch = full.match(/chain(?:ID)?[=/](\d+)/i);
+  if (rankMatch) $("reportRankId").value = rankMatch[1];
+  if (chainMatch) appendReportChainId(chainMatch[1]);
+}
+
+/* ---------- wiring ---------- */
+$("go").addEventListener("click", run);
+$("loadPresets").addEventListener("click", loadPresets);
+$("reportGo").addEventListener("click", fetchOfficialReports);
+$("reportAutoChains").addEventListener("click", loadRecentReportChains);
+$("reportClearChains").addEventListener("click", () => { $("reportChainIds").value = ""; });
+$("reportSave").addEventListener("click", saveReportSettings);
+$("reportCsvBtn").addEventListener("click", exportOfficialPayouts);
+$("reportDiagBtn").addEventListener("click", exportOfficialChainDiagnostics);
+$("reportWarCsvBtn").addEventListener("click", exportOfficialWarReport);
+$("reportBasis").addEventListener("change", () => { if (state.reportResult) renderOfficialReportPayout(); });
+$("optDualPay").addEventListener("change", () => {
+  if (state.attacks.length) render();
+  if (state.reportHistoryLoaded) {
+    recalculateReportAttackHistory();
+    renderOfficialReportPayout();
+  }
+});
+ $("optSuccess").addEventListener("change", () => {
+  if (state.attacks.length) render();
+  if (state.reportHistoryLoaded) {
+    recalculateReportAttackHistory();
+    renderOfficialReportPayout();
+  }
+});
+["reportRounding", "pool", "cut", "cutFixed", "rWar", "rChain", "rRetal", "rAssist", "rRespect"].forEach((id) =>
+  $(id).addEventListener("input", () => { if (state.reportResult) renderOfficialReportPayout(); }));
+$("addPreset").addEventListener("click", () => {
+  const p = state.presets[parseInt($("preset").value, 10)];
+  if (!p) return setStatus("Load wars and chains, then pick one.", true);
+  state.periods.push({ label: p.label, from: p.from, to: p.to, kind: p.kind, enemy: p.enemy || 0, expect: p.expect || 0 }); renderPeriods();
+  const reportId = p.label.match(/\(#(\d+)\)/)?.[1];
+  if (reportId && p.kind === "chain") appendReportChainId(reportId);
+  else if (reportId) $("reportRankId").value = reportId;
+});
+$("addBlank").addEventListener("click", () => { state.periods.push({ label: "", from: 0, to: 0, kind: "war" }); renderPeriods(); });
+["wWar", "wOutside", "wChain", "wAssist", "pool", "cut", "cutFixed", "rWar", "rOutside", "rChain", "rAssist", "rRetal", "rRespect", "rounding", "optSuccess", "optAssistWar", "factionId"].forEach((id) => $(id).addEventListener("input", () => { if (state.attacks.length) render(); }));
+$("clearKey").addEventListener("click", () => { $("apiKey").value = ""; });
+window.addEventListener("pagehide", () => { $("apiKey").value = ""; });
+try {
+  localStorage.removeItem("tornKey");
+  localStorage.removeItem("torn_api_key");
+} catch (error) {
+  setStatus("Could not clear a previously remembered API key from this browser. Check this site's saved data.", true);
+}
+loadReportSettings();
+window.addEventListener("hashchange", applyReportUrlIds);
+["armOn", "armMode", "catMed", "catDrug", "catOther"].forEach((id) => $(id).addEventListener("change", () => { render(); renderItems(); }));
+["chartMode", "chartTop"].forEach((id) => $(id).addEventListener("change", () => render()));
+["feedView", "feedMember", "feedType"].forEach((id) => $(id).addEventListener("change", () => { state.feedLimit = 300; renderFeed(); }));
+renderPeriods(); render();
+</script>
+<script src="./faction-dashboard.js"></script>
+</body>
+</html>
