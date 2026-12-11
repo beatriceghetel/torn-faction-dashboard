@@ -175,13 +175,18 @@ td.name.link:hover { text-decoration: underline; }
         </div>
         <div id="periods"></div>
         <p class="hint">Add the war window and any chain windows. Attack records are deduplicated across periods.</p>
+      </section>
+
+      <section class="panel">
+        <h2>War and chain payout filters</h2>
+        <div class="check"><input type="checkbox" id="optSuccess" checked><span>Exclude unsuccessful war/chain attacks from payout</span></div>
         <div class="check"><input type="checkbox" id="optDualPay"><span>Pay chain rate/bonus again for an attack also counted as a war hit</span></div>
-        <p class="hint">Off by default. When enabled, an attack in both selected windows counts in both categories in both payout ledgers.</p>
+        <p class="hint">These apply to both payout ledgers. Successful-only filtering requires faction attack-history access; when disabled, failed hit attempts are included, but assists and special events are never payable. Dual-pay is off by default.</p>
       </section>
 
       <section class="panel">
         <h2>Official report calculation</h2>
-        <p class="hint">Uses Torn's ranked-war and chain reports, like the userscript. This is separate from the attack-log ledger below; aggregate reports do not expose per-attack outcomes. The overlapping-hit option above applies here too.</p>
+        <p class="hint">Uses ranked-war and chain reports plus faction attack history to verify hit outcomes. The selected filters above are applied to this ledger too; the page reports discrepancies rather than silently trusting aggregate report counts.</p>
         <div class="row two">
           <div><label for="reportRankId">Ranked war ID</label><input id="reportRankId" type="text" inputmode="numeric" placeholder="e.g. 53875"></div>
           <div><label for="reportChainIds">Chain IDs</label><input id="reportChainIds" type="text" inputmode="numeric" placeholder="Comma-separated"></div>
@@ -213,7 +218,7 @@ td.name.link:hover { text-decoration: underline; }
             </select>
           </div>
         </div>
-        <p class="hint">Report rates use the shared pool, faction cut, and war/chain/assist rates above, plus the retal and respect rates below. The successful-hit filter applies to the attack-log ledger, not these aggregate report totals.</p>
+        <p class="hint">Report rates use the shared pool, faction cut, and war/chain/assist rates above, plus the retal and respect rates below.</p>
         <div id="reportStatus" class="status" role="status" aria-live="polite"></div>
       </section>
 
@@ -225,7 +230,6 @@ td.name.link:hover { text-decoration: underline; }
           <div><label for="wChain">Chain hit</label><input id="wChain" class="num" type="number" step="any" min="0" value="0.5"></div>
           <div><label for="wAssist">Assist</label><input id="wAssist" class="num" type="number" step="any" min="0" value="0.25"></div>
         </div>
-        <div class="check"><input type="checkbox" id="optSuccess" checked><span>Exclude unsuccessful attacks (losses, stalemates, escapes, timeouts, interruptions)</span></div>
         <div class="check"><input type="checkbox" id="optAssistWar" checked><span>Only count assists made during ranked war attacks</span></div>
         <p class="hint">War hit: a successful hit on the opposing faction. Outside hit: a successful hit on anyone else during a ranked war period, which keeps the chain going. Chain hit: a successful hit during a chain period. With dual pay off, each attack counts as one type; with it on, a war/chain overlap counts as both.</p>
       </section>
@@ -565,7 +569,7 @@ function computeCosts(entries, catalog, overrides, cats) {
 // </logic>
 
 /* ---------- state ---------- */
-const state = { checks: [], dupes: 0, attacks: [], periods: [], presets: [], excluded: new Set(), result: null, armory: null, members: new Map(), debug: null, reportStats: {}, reportResult: null, reportChainDiagnostics: [], reportWarDiagnostics: [] };
+const state = { checks: [], dupes: 0, attacks: [], periods: [], presets: [], excluded: new Set(), result: null, armory: null, members: new Map(), debug: null, reportStats: {}, reportResult: null, reportChainDiagnostics: [], reportWarDiagnostics: [], reportAttackContext: null, reportAttackDetails: [], reportFilterSummary: null, reportHistoryLoaded: false };
 const V1 = "https://api.torn.com";
 
 /* ---------- helpers ---------- */
