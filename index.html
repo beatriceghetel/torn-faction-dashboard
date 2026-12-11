@@ -18,7 +18,6 @@
   --war: #b5472f;
   --chain: #2f6fa8;
   --assist: #b88a1c;
-  --outside: #6a58a8;
   --bad: #b3261e;
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
@@ -36,7 +35,6 @@
     --war: #e07a62;
     --chain: #6aa6dc;
     --assist: #e0b64a;
-    --outside: #a898e6;
     --bad: #f08a82;
     color-scheme: dark;
   }
@@ -106,7 +104,6 @@ tfoot td { font-weight: 600; border-bottom: 0; }
 .sq { width: 12px; height: 12px; border-radius: 2px; }
 .row.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 420px) { .row.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.sq.outside { background: var(--outside); } .pill.outside { background: var(--outside); } .seg.outside { background: var(--outside); }
 .sq.war { background: var(--war); } .sq.chain { background: var(--chain); } .sq.both { background: linear-gradient(90deg, var(--war) 0 50%, var(--chain) 50% 100%); } .sq.assist { background: var(--assist); }
 .sq.none { background: var(--muted); opacity: 0.35; }
 .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 500; color: var(--accent-ink); }
@@ -144,7 +141,6 @@ td.name.link:hover { text-decoration: underline; }
   --war: #e53e3e;
   --chain: #3182ce;
   --assist: #eab308;
-  --outside: #8b5cf6;
   --bad: #f87171;
   color-scheme: dark;
 }
@@ -207,6 +203,8 @@ td, th { border-color: #303036; }
 .report-square.failed-paid { background: #ffb300; }
 .report-square.assist { background: #757575; }
 .report-metric { cursor: help; text-decoration: underline dotted #777; text-underline-offset: 2px; }
+td.breakdown { font-size: 12px; color: var(--muted); min-width: 220px; white-space: normal; }
+td.breakdown strong { color: var(--ink); }
 [id] { scroll-margin-top: 110px; }
 @media (max-width: 880px) {
   .wrap { padding: 0 14px 36px; }
@@ -285,13 +283,18 @@ td, th { border-color: #303036; }
         </div>
         <div id="periods"></div>
         <p class="hint">Add the war window and any chain windows. Attack records are deduplicated across periods.</p>
+      </section>
+
+      <section class="panel">
+        <h2>War and chain payout filters</h2>
+        <div class="check"><input type="checkbox" id="optSuccess" checked><span>Exclude unsuccessful war/chain attacks from payout</span></div>
         <div class="check"><input type="checkbox" id="optDualPay"><span>Pay chain rate/bonus again for an attack also counted as a war hit</span></div>
-        <p class="hint">Off by default. When enabled, an attack in both selected windows counts in both categories in both payout ledgers.</p>
+        <p class="hint">Report payouts use Torn's ranked-war and chain counts. The successful-only and dual-pay settings apply to the attack-history breakdown and reconciliation. Successful-only filtering requires faction attack-history access; assists and special events are never payable. Dual-pay is off by default.</p>
       </section>
 
       <section class="panel" id="reportSettingsPanel">
         <h2>Official report calculation</h2>
-        <p class="hint">Combines Torn's ranked-war/chain reports with faction attack history to verify payable hit counts and outcomes. Attack history is required; the aggregate reports alone do not expose outcomes.</p>
+        <p class="hint">Payout hit counts come from Torn's ranked-war and chain reports. Faction attack history is fetched only to reconcile outcomes and show the per-attack breakdown. Chains that do not overlap the ranked-war window are excluded with a warning; overlapping chains with 0 war hits are included. Report rates use the shared pool, faction cut, and war/chain/assist rates above, plus the retal and respect rates below. The successful-hit filter affects the breakdown and reconciliation; dual-pay changes whether war hits also count toward chain payouts.</p>
         <div class="row two">
           <div><label for="reportRankId">Ranked war ID</label><input id="reportRankId" type="text" inputmode="numeric" placeholder="e.g. 53875"></div>
           <div><label for="reportChainIds">Chain IDs</label><input id="reportChainIds" type="text" inputmode="numeric" placeholder="Comma-separated"></div>
@@ -329,15 +332,13 @@ td, th { border-color: #303036; }
 
       <section class="panel">
         <h2>Weights</h2>
-        <div class="row four">
+        <div class="row three">
           <div><label for="wWar">War hit</label><input id="wWar" class="num" type="number" step="any" min="0" value="1"></div>
-          <div><label for="wOutside">Outside hit</label><input id="wOutside" class="num" type="number" step="any" min="0" value="0.5"></div>
           <div><label for="wChain">Chain hit</label><input id="wChain" class="num" type="number" step="any" min="0" value="0.5"></div>
           <div><label for="wAssist">Assist</label><input id="wAssist" class="num" type="number" step="any" min="0" value="0.25"></div>
         </div>
-        <div class="check"><input type="checkbox" id="optSuccess" checked><span>Exclude unsuccessful attacks (losses, stalemates, escapes, timeouts, interruptions)</span></div>
         <div class="check"><input type="checkbox" id="optAssistWar" checked><span>Only count assists made during ranked war attacks</span></div>
-        <p class="hint">War hit: a successful hit on the opposing faction. Outside hit: a successful hit on anyone else during a ranked war period, which keeps the chain going. Chain hit: a successful hit during a chain period. With dual pay off, each attack counts as one type; with it on, a war/chain overlap counts as both.</p>
+        <p class="hint">War hit: a successful hit on the opposing faction. Chain hit: a successful hit during a chain period. With dual pay off, each attack counts as one type; with it on, a war/chain overlap counts as both.</p>
       </section>
 
       <section class="panel">
@@ -354,7 +355,6 @@ td, th { border-color: #303036; }
         <h2>Base pay per hit (optional)</h2>
         <div class="row four">
           <div><label for="rWar">Per war hit ($)</label><input id="rWar" class="num" type="text" inputmode="numeric" value="1000000" placeholder="0"></div>
-          <div><label for="rOutside">Per outside hit ($)</label><input id="rOutside" class="num" type="text" inputmode="numeric" value="0" placeholder="0"></div>
           <div><label for="rChain">Per chain hit ($)</label><input id="rChain" class="num" type="text" inputmode="numeric" value="120000" placeholder="0"></div>
           <div><label for="rAssist">Per assist ($)</label><input id="rAssist" class="num" type="text" inputmode="numeric" value="25000" placeholder="0"></div>
           <div><label for="rRetal">Per retal ($)</label><input id="rRetal" class="num" type="text" inputmode="numeric" value="10000" placeholder="0"></div>
@@ -418,7 +418,6 @@ td, th { border-color: #303036; }
       <div id="summary" class="summary"></div>
       <div class="legend">
         <span><i style="background:var(--war)"></i>War hits</span>
-        <span><i style="background:var(--outside)"></i>Outside hits</span>
         <span><i style="background:var(--chain)"></i>Chain hits</span>
         <span><i style="background:var(--assist)"></i>Assists</span>
       </div>
@@ -439,7 +438,7 @@ td, th { border-color: #303036; }
         <button id="reportWarCsvBtn" type="button" hidden>Download ranked-war report CSV</button>
       </div>
       <div class="tablewrap"><div id="reportLedger"><div class="empty">Fetch official reports to see the report-based payout calculation.</div></div></div>
-      <p class="note">Counts are verified against attack history. Hover hit and payout values for the report comparison and calculation details; expand the attack breakdown to audit individual events.</p>
+      <p class="note">Payout counts come from Torn's official reports. Attack history is used only for reconciliation and the attack breakdown. Hover hit and payout values for the report comparison and calculation details; expand the attack breakdown to audit individual events.</p>
     </section>
 
     <section class="panel" id="checkPanel" hidden>
@@ -457,7 +456,6 @@ td, th { border-color: #303036; }
       </div>
       <div class="legend">
         <span><i style="background:var(--war)"></i>War hits</span>
-        <span><i style="background:var(--outside)"></i>Outside hits</span>
         <span><i style="background:var(--chain)"></i>Chain hits</span>
         <span><i style="background:var(--assist)"></i>Assists</span>
       </div>
@@ -473,13 +471,12 @@ td, th { border-color: #303036; }
           <select id="feedMember"><option value="">All players</option></select></div>
         <div><label for="feedType">Attack type</label>
           <select id="feedType">
-            <option value="">All attacks</option><option value="war">War hits</option><option value="outside">Outside hits</option><option value="chain">Chain hits</option>
+            <option value="">All attacks</option><option value="war">War hits</option><option value="chain">Chain hits</option>
             <option value="both">War + chain (dual-paid)</option><option value="assist">Assists</option><option value="none">Not counted</option>
           </select></div>
       </div>
       <div class="legend">
         <span><i style="background:var(--war)"></i>War hit</span>
-        <span><i style="background:var(--outside)"></i>Outside hit</span>
         <span><i style="background:var(--chain)"></i>Chain hit</span>
         <span><i style="background:var(--assist)"></i>Assist</span>
         <span><i style="background:var(--muted);opacity:.35"></i>Not counted</span>
@@ -566,9 +563,6 @@ function classify(a, opts) {
   if (opts.successOnly && FAIL.has(res)) return null;
   if (war) return "war";
   if (a.pk === "chain") return (a.chain === null || a.chain > 0) ? "chain" : null;
-  // Fetched in a ranked war period but not aimed at the opposing faction: an outside hit.
-  // If Torn says the hit was part of a chain (chain > 0) or says nothing, it counts; a flagged chain of 0 does not.
-  if (a.pk === "war" && (a.chain === null || a.chain > 0)) return "outside";
   if (a.chain > 0) return "chain";
   return null;
 }
@@ -596,7 +590,7 @@ function tally(attacks, opts, factionId, members) {
     const kinds = classifyKinds(a, opts);
     if (!kinds.length) continue;
     let r = m.get(a.aid);
-    if (!r) { r = { id: a.aid, name: a.an, war: 0, outside: 0, chain: 0, assist: 0 }; m.set(a.aid, r); }
+    if (!r) { r = { id: a.aid, name: a.an, war: 0, chain: 0, assist: 0 }; m.set(a.aid, r); }
     for (const kind of kinds) r[kind]++;
   }
   return [...m.values()];
@@ -608,11 +602,11 @@ function roundTo(x, mode) {
   return Math.ceil(x - 1e-9) || 0;
 }
 
-// cut = {pct, fixed}; rates = {war, outside, chain, assist} base dollars per hit; mode = up | nearest | down
+// cut = {pct, fixed}; rates = {war, chain, assist} base dollars per hit; mode = up | nearest | down
 function calculate(rows, weights, pool, cut, excluded, rates, mode, costs, costMode) {
   const out = rows.map((r) => ({
     ...r,
-    score: r.war * weights.war + r.outside * weights.outside + r.chain * weights.chain + r.assist * weights.assist,
+    score: r.war * weights.war + r.chain * weights.chain + r.assist * weights.assist,
     paid: !excluded.has(r.id)
   }));
   const cutAmt = Math.min(pool, pool * (cut.pct / 100) + cut.fixed);
@@ -621,7 +615,7 @@ function calculate(rows, weights, pool, cut, excluded, rates, mode, costs, costM
   const net = pool - cutAmt - armoryFaction;
   let baseTotal = 0, total = 0;
   for (const r of out) {
-    r.base = r.paid ? r.war * rates.war + r.outside * rates.outside + r.chain * rates.chain + r.assist * rates.assist : 0;
+    r.base = r.paid ? r.war * rates.war + r.chain * rates.chain + r.assist * rates.assist : 0;
     baseTotal += r.base;
     if (r.paid) total += r.score;
   }
@@ -688,7 +682,7 @@ function computeCosts(entries, catalog, overrides, cats) {
 // </logic>
 
 /* ---------- state ---------- */
-const state = { checks: [], dupes: 0, attacks: [], periods: [], presets: [], excluded: new Set(), result: null, armory: null, members: new Map(), debug: null, reportStats: {}, reportResult: null, reportChainDiagnostics: [], reportWarDiagnostics: [], reportAttackContext: null, reportAttackDetails: [], reportFilterSummary: null, reportHistoryLoaded: false };
+const state = { checks: [], dupes: 0, attacks: [], periods: [], presets: [], excluded: new Set(), result: null, armory: null, members: new Map(), debug: null, reportStats: {}, reportResult: null, reportChainDiagnostics: [], reportWarDiagnostics: [], reportChainWarnings: [], reportSourceRankId: "", reportSourceChainIds: [], reportAttackContext: null, reportAttackDetails: [], reportFilterSummary: null, reportHistoryLoaded: false };
 const V1 = "https://api.torn.com";
 
 /* ---------- helpers ---------- */
@@ -1024,10 +1018,10 @@ function currentResult() {
   const opts = { successOnly: $("optSuccess").checked, assistWarOnly: $("optAssistWar").checked, dualPayChain: $("optDualPay").checked };
   const fid = parseInt($("factionId").value, 10) || 0;
   const rows = tally(state.attacks, opts, fid, state.members);
-  const weights = { war: num("wWar", 1), outside: num("wOutside", 0.5), chain: num("wChain", 0.5), assist: num("wAssist", 0.25) };
+  const weights = { war: num("wWar", 1), chain: num("wChain", 0.5), assist: num("wAssist", 0.25) };
   const money$ = (id) => parseFloat($(id).value.replace(/[^0-9.]/g, "")) || 0;
   const cut = { pct: Math.min(100, Math.max(0, num("cut", 0))), fixed: money$("cutFixed") };
-  const rates = { war: money$("rWar"), outside: money$("rOutside"), chain: money$("rChain"), assist: money$("rAssist") };
+  const rates = { war: money$("rWar"), chain: money$("rChain"), assist: money$("rAssist") };
   let costs = null, all = rows;
   if ($("armOn").checked && state.armory) {
     const info = computeCosts(state.armory.entries, state.armory.catalog, state.armory.overrides, cats());
@@ -1036,13 +1030,13 @@ function currentResult() {
     for (const [id, m] of info.byMember) {
       if (m.cost <= 0) continue;
       costs.set(id, Math.round(m.cost));
-      if ($("armMode").value === "member" && !have.has(id)) all.push({ id, name: m.name, war: 0, outside: 0, chain: 0, assist: 0 }); // used items but made no counted hits
+      if ($("armMode").value === "member" && !have.has(id)) all.push({ id, name: m.name, war: 0, chain: 0, assist: 0 }); // used items but made no counted hits
     }
   }
   return calculate(all, weights, money$("pool"), cut, state.excluded, rates, $("rounding").value, costs, $("armMode").value);
 }
 
-const KIND_LABEL = { war: "War hit", outside: "Outside hit", chain: "Chain hit", both: "War + chain (dual-paid)", assist: "Assist", none: "Not counted" };
+const KIND_LABEL = { war: "War hit", chain: "Chain hit", both: "War + chain (dual-paid)", assist: "Assist", none: "Not counted" };
 state.feedFor = null;
 state.feedLimit = 300;
 
@@ -1116,14 +1110,14 @@ function renderCheck() {
   const opts = { successOnly: $("optSuccess").checked, assistWarOnly: $("optAssistWar").checked, dualPayChain: $("optDualPay").checked };
   const mine = state.attacks.filter((a) => isMine(a, fid, state.members));
   const f = (n) => n.toLocaleString("en-US");
-  const head = ["Period", "Torn returned", "Not yours", "On your side", "Your attacks", "War", "Outside", "Chain", "Assists", "Skipped"];
+  const head = ["Period", "Torn returned", "Not yours", "On your side", "Your attacks", "War", "Chain", "Assists", "Skipped"];
   const hasExpect = state.checks.some((c) => c.expect);
   if (hasExpect) head.push("Torn chain report", "Difference");
   const body = h("tbody");
   const skipTotals = new Map();
   for (const c of state.checks) {
     const inWin = mine.filter((a) => a.t >= c.from / 1000 && a.t <= c.to / 1000);
-    const n = { war: 0, outside: 0, chain: 0, assist: 0, none: 0 };
+    const n = { war: 0, chain: 0, assist: 0, none: 0 };
     let dualOverlaps = 0;
     for (const a of inWin) {
       const kinds = classifyKinds(a, opts);
@@ -1136,21 +1130,21 @@ function renderCheck() {
         if (kinds.length > 1) dualOverlaps++;
       }
     }
-    const links = n.war + n.outside + n.chain - (c.kind === "chain" && opts.dualPayChain ? dualOverlaps : 0);
+    const links = n.war + n.chain - (c.kind === "chain" && opts.dualPayChain ? dualOverlaps : 0);
     const cells = [h("td", { title: c.kind === "chain" ? "Chain period" : "Ranked war period" }, c.label),
-      ...[c.raw, c.notOurs + c.noAttacker, c.incoming, inWin.length, n.war, n.outside, n.chain, n.assist, n.none].map((v) => h("td", { class: "n" }, f(v)))];
+      ...[c.raw, c.notOurs + c.noAttacker, c.incoming, inWin.length, n.war, n.chain, n.assist, n.none].map((v) => h("td", { class: "n" }, f(v)))];
     if (hasExpect) cells.push(h("td", { class: "n" }, c.expect ? f(c.expect) : ""), h("td", { class: "n" }, c.expect ? (links - c.expect >= 0 ? "+" : "") + f(links - c.expect) : ""));
     body.append(h("tr", null, ...cells));
   }
   box.append(h("div", { class: "tablewrap" }, h("table", { style: "min-width:720px" }, h("thead", null, h("tr", null, ...head.map((t) => h("th", null, t)))), body)));
-  const kinds = { war: 0, outside: 0, chain: 0, assist: 0, none: 0 };
+  const kinds = { war: 0, chain: 0, assist: 0, none: 0 };
   for (const a of mine) {
     const categories = classifyKinds(a, opts);
     if (!categories.length) kinds.none++;
     else for (const kind of categories) kinds[kind]++;
   }
   const lines = [
-    `Distinct attacks across all periods: ${f(mine.length)} (war ${f(kinds.war)}, outside ${f(kinds.outside)}, chain ${f(kinds.chain)}, assists ${f(kinds.assist)}, skipped ${f(kinds.none)}).`,
+    `Distinct attacks across all periods: ${f(mine.length)} (war ${f(kinds.war)}, chain ${f(kinds.chain)}, assists ${f(kinds.assist)}, skipped ${f(kinds.none)}).`,
     `Duplicate appearances across selected periods (each attack record retained once): ${f(state.dupes)}.`
   ];
   if (opts.dualPayChain) lines.push("Overlapping war/chain attacks count in both payout categories.");
@@ -1158,7 +1152,7 @@ function renderCheck() {
   for (const t of lines) box.append(h("p", { class: "note" }, t));
   if (hasExpect) box.append(h("p", { class: "note" }, opts.dualPayChain
     ? "Torn's chain report counts every hit in the chain, including war hits. With dual pay enabled, overlapping attacks are included in both payout categories; the difference compares distinct hits."
-    : "Torn's chain report counts every hit in the chain, war hits included. This app normally counts each attack once, as a war hit first, so a chain period's War + Outside + Chain should come close to Torn's figure."));
+    : "Torn's chain report counts every hit in the chain, war hits included. This app counts each attack once, as a war hit first, so a chain period's War + Chain should come close to Torn's figure."));
 }
 
 function niceMax(v) {
@@ -1173,10 +1167,10 @@ function renderChart(r) {
   box.replaceChildren();
   if (!r || !r.rows.length) { box.append(h("div", { class: "empty" }, "The chart appears once attacks are loaded.")); return; }
   const mode = $("chartMode").value;
-  const w = { war: num("wWar", 1), outside: num("wOutside", 0.5), chain: num("wChain", 0.5), assist: num("wAssist", 0.25) };
+  const w = { war: num("wWar", 1), chain: num("wChain", 0.5), assist: num("wAssist", 0.25) };
   const val = (x, k) => mode === "score" ? x[k] * w[k] : x[k];
-  const data = r.rows.map((x) => ({ x, v: { war: val(x, "war"), outside: val(x, "outside"), chain: val(x, "chain"), assist: val(x, "assist") } }))
-    .map((d) => ({ ...d, sum: d.v.war + d.v.outside + d.v.chain + d.v.assist }))
+  const data = r.rows.map((x) => ({ x, v: { war: val(x, "war"), chain: val(x, "chain"), assist: val(x, "assist") } }))
+    .map((d) => ({ ...d, sum: d.v.war + d.v.chain + d.v.assist }))
     .filter((d) => d.sum > 0)
     .sort((a, b) => b.sum - a.sum)
     .slice(0, parseInt($("chartTop").value, 10) || 15);
@@ -1185,11 +1179,11 @@ function renderChart(r) {
   const fmt = (n) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
   const ticks = h("div", { class: "ticks" });
   [0, 0.25, 0.5, 0.75, 1].forEach((f) => ticks.append(h("span", { style: `left:${f * 100}%` }, fmt(max * f))));
-  const wrap = h("div", { class: "chart", role: "img", ariaLabel: (mode === "score" ? "Weighted score" : "Hits") + " per member, stacked by war hits, outside hits, chain hits and assists" });
+  const wrap = h("div", { class: "chart", role: "img", ariaLabel: (mode === "score" ? "Weighted score" : "Hits") + " per member, stacked by war hits, chain hits and assists" });
   wrap.append(h("div", { class: "crow axis" }, h("span"), ticks, h("span")));
   for (const d of data) {
     const track = h("div", { class: "track" });
-    for (const k of ["war", "outside", "chain", "assist"]) {
+    for (const k of ["war", "chain", "assist"]) {
       const v = d.v[k];
       if (v <= 0) continue;
       const pct = (v / max) * 100;
@@ -1225,7 +1219,6 @@ function render() {
   sum.append(
     stat("Members who took part", String(r.rows.length)),
     stat("War hits", tot("war").toLocaleString("en-US")),
-    stat("Outside hits", tot("outside").toLocaleString("en-US")),
     stat("Chain hits", tot("chain").toLocaleString("en-US")),
     stat("Assists", tot("assist").toLocaleString("en-US")),
     stat("Total score", r.total.toLocaleString("en-US", { maximumFractionDigits: 2 }))
@@ -1243,13 +1236,13 @@ function render() {
   );
   figs.style.cssText = "flex-basis:100%;padding-top:12px;border-top:1px solid var(--line);margin-bottom:0";
   sum.append(figs);
-  const w = { war: num("wWar", 1), outside: num("wOutside", 0.5), chain: num("wChain", 0.5), assist: num("wAssist", 0.25) };
-  const head = h("tr", null, ...["Member", "War", "Outside", "Chain", "Assists", "Score", "Share", "Base", "Split", "Payout", ...(r.memberCosts ? ["Armory", "Final"] : []), "Paid"].map((t) => h("th", null, t)));
+  const w = { war: num("wWar", 1), chain: num("wChain", 0.5), assist: num("wAssist", 0.25) };
+  const head = h("tr", null, ...["Member", "War", "Chain", "Assists", "Score", "Share", "Base", "Split", "Payout", ...(r.memberCosts ? ["Armory", "Final"] : []), "Paid"].map((t) => h("th", null, t)));
   const body = h("tbody");
   for (const x of r.rows) {
     const paid = h("input", { type: "checkbox", checked: x.paid, ariaLabel: "Paid: " + x.name });
     paid.addEventListener("change", () => { paid.checked ? state.excluded.delete(x.id) : state.excluded.add(x.id); render(); });
-    const parts = [["war", x.war * w.war], ["outside", x.outside * w.outside], ["chain", x.chain * w.chain], ["assist", x.assist * w.assist]];
+    const parts = [["war", x.war * w.war], ["chain", x.chain * w.chain], ["assist", x.assist * w.assist]];
     const bar = h("div", { class: "bar" });
     for (const [kname, val] of parts) if (val > 0 && x.score > 0) bar.append(h("span", { style: `width:${(val / x.score) * 100}%;background:var(--${kname})` }));
     const tr = h("tr", { class: x.paid ? "" : "off" },
@@ -1260,7 +1253,6 @@ function render() {
         }
       } }, x.name, h("small", null, "[" + x.id + "]")),
       h("td", { class: "n" }, String(x.war)),
-      h("td", { class: "n" }, String(x.outside)),
       h("td", { class: "n" }, String(x.chain)),
       h("td", { class: "n" }, String(x.assist)),
       h("td", { class: "n" }, x.score.toLocaleString("en-US", { maximumFractionDigits: 2 }), bar),
@@ -1273,7 +1265,7 @@ function render() {
     body.append(tr);
   }
   const foot = h("tfoot", null, h("tr", null,
-    h("td", null, "Total"), h("td", { class: "n" }, String(tot("war"))), h("td", { class: "n" }, String(tot("outside"))), h("td", { class: "n" }, String(tot("chain"))), h("td", { class: "n" }, String(tot("assist"))),
+    h("td", null, "Total"), h("td", { class: "n" }, String(tot("war"))), h("td", { class: "n" }, String(tot("chain"))), h("td", { class: "n" }, String(tot("assist"))),
     h("td", { class: "n" }, r.total.toLocaleString("en-US", { maximumFractionDigits: 2 })),
     h("td", { class: "n" }, r.total > 0 ? "100%" : "0%"), h("td", { class: "n" }, money(r.baseTotal)), h("td", { class: "n" }, money(r.remaining)), h("td", { class: "n" }, money(r.allocated)),
     ...(r.memberCosts ? [h("td", { class: "n" }, "- " + money(r.recovered)), h("td", { class: "n" }, money(r.finalTotal))] : []), h("td")));
@@ -1296,8 +1288,8 @@ $("copyBtn").addEventListener("click", async () => {
 $("csvBtn").addEventListener("click", () => {
   if (!state.result) return setStatus("Nothing to export yet.", true);
   const esc = (s) => '"' + String(s).replace(/"/g, '""') + '"';
-  const rows = [["Name", "ID", "War hits", "Outside hits", "Chain hits", "Assists", "Score", "Share %", "Base", "Split", "Payout", "Armory cost", "Final", "Paid"].join(",")];
-  for (const x of state.result.rows) rows.push([esc(x.name), x.id, x.war, x.outside, x.chain, x.assist, x.score, (x.share * 100).toFixed(4), Math.round(x.base), Math.round(x.split), x.payout, x.cost, x.final, x.paid ? "yes" : "no"].join(","));
+  const rows = [["Name", "ID", "War hits", "Chain hits", "Assists", "Score", "Share %", "Base", "Split", "Payout", "Armory cost", "Final", "Paid"].join(",")];
+  for (const x of state.result.rows) rows.push([esc(x.name), x.id, x.war, x.chain, x.assist, x.score, (x.share * 100).toFixed(4), Math.round(x.base), Math.round(x.split), x.payout, x.cost, x.final, x.paid ? "yes" : "no"].join(","));
   const a = h("a", { href: URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" })), download: "torn-war-payout.csv" });
   document.body.append(a); a.click(); a.remove();
 });
@@ -1413,8 +1405,6 @@ function recalculateReportAttackHistory() {
   let successfulHits = 0;
 
   for (const member of Object.values(state.reportStats)) {
-    member.warHits = 0;
-    member.chainHits = 0;
     member.successfulWarHits = 0;
     member.successfulChainHits = 0;
   }
@@ -1460,20 +1450,14 @@ function recalculateReportAttackHistory() {
     if (isHitAttempt && counted) successfulHits++;
     if (!payable) continue;
     const member = state.reportStats[attackerId];
-    if (isWarHit) {
-      member.warHits++;
-      if (counted) {
-        member.successfulWarHits++;
-        successfulWarHits.set(attackerId, (successfulWarHits.get(attackerId) || 0) + 1);
-      }
+    if (isWarHit && counted) {
+      member.successfulWarHits++;
+      successfulWarHits.set(attackerId, (successfulWarHits.get(attackerId) || 0) + 1);
     }
-    if (isChainHit) {
-      member.chainHits++;
-      if (counted) {
-        member.successfulChainHits++;
-        const key = `${chainId}_${attackerId}`;
-        successfulChainHits.set(key, (successfulChainHits.get(key) || 0) + 1);
-      }
+    if (isChainHit && counted) {
+      member.successfulChainHits++;
+      const key = `${chainId}_${attackerId}`;
+      successfulChainHits.set(key, (successfulChainHits.get(key) || 0) + 1);
     }
   }
 
@@ -1482,8 +1466,6 @@ function recalculateReportAttackHistory() {
   }
 
   for (const row of state.reportWarDiagnostics) {
-    const memberWarDetails = details.filter((attack) => attack.attackerId === String(row.memberId) && attack.isWarHit && attack.isHitAttempt);
-    row.warHitsForPayout = memberWarDetails.filter((attack) => attack.payable).length;
     row.successfulWarHits = successfulWarHits.get(String(row.memberId)) || 0;
   }
   for (const row of state.reportChainDiagnostics) {
@@ -1492,19 +1474,26 @@ function recalculateReportAttackHistory() {
     row.chainHitsReportedForPayout = row.rankId
       ? Math.max(0, chainAttacks - chainWarAttacks) + (dualPayChain ? chainWarAttacks : 0)
       : chainAttacks;
-    const memberChainDetails = details.filter((attack) =>
-      attack.attackerId === String(row.memberId) && attack.chainId === String(row.chainId) && attack.isChainHit && attack.isHitAttempt
-    );
-    row.chainHitsForPayout = memberChainDetails.filter((attack) => attack.payable).length;
+    row.chainHitsForPayout = row.chainHitsReportedForPayout;
     row.successfulChainHits = successfulChainHits.get(`${row.chainId}_${row.memberId}`) || 0;
   }
+
+  const historyWarHits = [...successfulWarHits.values()].reduce((sum, count) => sum + count, 0);
+  const historyChainHits = [...successfulChainHits.values()].reduce((sum, count) => sum + count, 0);
+  const reportWarHits = Object.values(state.reportStats).reduce((sum, member) => sum + member.warReportHits, 0);
+  const reportChainHits = Object.values(state.reportStats).reduce((sum, member) =>
+    sum + (dualPayChain ? member.chainHitsIncludingWar : member.chainReportHits), 0);
 
   state.reportAttackDetails = details;
   state.reportFilterSummary = {
     eligibleHits,
     successfulHits,
     reportAttemptCount: context.reportAttemptCount,
-    successfulHitsOnly: successOnly
+    successfulHitsOnly: successOnly,
+    historyWarHits,
+    historyChainHits,
+    reportWarHits,
+    reportChainHits
   };
 }
 
@@ -1518,6 +1507,9 @@ async function fetchOfficialReports() {
   state.reportResult = null;
   state.reportChainDiagnostics = [];
   state.reportWarDiagnostics = [];
+  state.reportChainWarnings = [];
+  state.reportSourceRankId = "";
+  state.reportSourceChainIds = [];
   state.reportAttackContext = null;
   state.reportAttackDetails = [];
   state.reportFilterSummary = null;
@@ -1527,6 +1519,7 @@ async function fetchOfficialReports() {
     const k = key();
     const rankId = $("reportRankId").value.trim();
     const chainIds = [...new Set($("reportChainIds").value.split(",").map((x) => x.trim()).filter(Boolean))];
+    const includeWarHitsInChainBonus = $("optDualPay").checked;
     if (!rankId && !chainIds.length) throw new Error("Enter a ranked war ID or at least one chain ID.");
     if (rankId && !/^\d+$/.test(rankId)) throw new Error("Ranked war ID must contain digits only.");
     if (chainIds.some((id) => !/^\d+$/.test(id))) throw new Error("Chain IDs must contain digits only.");
@@ -1591,17 +1584,23 @@ async function fetchOfficialReports() {
       const response = await apiGet(`${V1}/torn/${encodeURIComponent(chainId)}?selections=chainreport&key=${encodeURIComponent(k)}`);
       const report = response.chainreport;
       if (!report?.members) throw new Error(`Chain #${chainId} returned no member report.`);
-      if (warStart && warEnd && report.start && report.end &&
-          (report.end < warStart - 3600 || report.start > warEnd + 3600)) {
-        reportStatus(`Skipping chain #${chainId}: it does not overlap ranked war #${rankId}.`);
-        continue;
-      }
       const chainStart = Number(report.start);
       const chainEnd = Number(report.end);
       if (!Number.isFinite(chainStart) || !Number.isFinite(chainEnd) || chainStart <= 0 || chainEnd < chainStart) {
         throw new Error(`Chain #${chainId} is missing a valid time window; attack-history payouts cannot verify its attacks.`);
       }
+      const chainWarTotal = Object.values(report.members).reduce((sum, member) => sum + (Number.parseInt(member.war, 10) || 0), 0);
+      if (warStart > 0 && warEnd > 0) {
+        if (chainEnd < warStart || chainStart > warEnd) {
+          state.reportChainWarnings.push(`Chain #${chainId} excluded: it does not overlap the ranked war window.`);
+          continue;
+        }
+        if (chainWarTotal === 0) {
+          state.reportChainWarnings.push(`Chain #${chainId} overlaps the war window but has 0 war hits; included.`);
+        }
+      }
       chainWindows.push({ chainId, start: chainStart, end: chainEnd });
+      state.reportSourceChainIds.push(String(chainId));
       for (const [id, member] of Object.entries(report.members)) {
         if (!validMembers.has(id)) continue;
         const totalChainAttacks = Number.parseInt(member.attacks, 10) || 0;
@@ -1612,7 +1611,8 @@ async function fetchOfficialReports() {
           Number.parseInt(member.retals, 10) || 0;
         const assists = Number.parseInt(member.assist, 10) || Number.parseInt(member.assists, 10) || 0;
         const respect = Number.parseFloat(member.respect) || 0;
-        const chainHits = rankId ? Math.max(0, totalChainAttacks - chainWarAttacks) : totalChainAttacks;
+        const chainHitsExcludingWar = rankId ? Math.max(0, totalChainAttacks - chainWarAttacks) : totalChainAttacks;
+        const payoutChainHits = includeWarHitsInChainBonus ? totalChainAttacks : chainHitsExcludingWar;
 
         state.reportChainDiagnostics.push({
           rankId,
@@ -1625,7 +1625,7 @@ async function fetchOfficialReports() {
           rankedWarScore: stats[id].warScore,
           chainReportAttacks: member.attacks ?? "",
           chainReportWar: member.war ?? "",
-          chainHitsForPayout: chainHits,
+          chainHitsForPayout: payoutChainHits,
           chainHitsIncludingWar: totalChainAttacks,
           successfulChainHits: 0,
           assists: member.assist ?? member.assists ?? 0,
@@ -1633,8 +1633,8 @@ async function fetchOfficialReports() {
           respect: member.respect ?? 0
         });
 
-        stats[id].chainHits += chainHits;
-        stats[id].chainReportHits += chainHits;
+        stats[id].chainHits += payoutChainHits;
+        stats[id].chainReportHits += chainHitsExcludingWar;
         stats[id].chainHitsIncludingWar += totalChainAttacks;
         stats[id].retals += retals;
         stats[id].assists += assists;
@@ -1642,6 +1642,7 @@ async function fetchOfficialReports() {
       }
       if (index < chainIds.length - 1) await sleep(650);
     }
+    state.reportSourceRankId = rankId;
 
     const windows = [
       ...(warStart && warEnd ? [{ start: warStart, end: warEnd }] : []),
@@ -1649,7 +1650,7 @@ async function fetchOfficialReports() {
     ];
     if (!windows.length) throw new Error("No valid war or chain time windows are available to verify attack-history payouts.");
     const reportAttemptCount = Object.values(stats).reduce(
-      (total, member) => total + member.warReportHits + member.chainReportHits, 0
+      (total, member) => total + member.warReportHits + member.chainHits, 0
     );
     const from = Math.min(...windows.map((window) => window.start));
     const to = Math.max(...windows.map((window) => window.end));
@@ -1685,6 +1686,110 @@ async function fetchOfficialReports() {
   }
 }
 
+function reportUnsuccessfulOutcomes(attacks) {
+  const counts = new Map();
+  for (const attack of attacks) {
+    if (attack.counted || !attack.isHitAttempt) continue;
+    counts.set(attack.result, (counts.get(attack.result) || 0) + 1);
+  }
+  return counts.size
+    ? ["Outcomes:", ...[...counts].map(([result, count]) => `${result}: ${count}`)]
+    : [];
+}
+
+function reportWarTooltip(member) {
+  const memberId = String(member.id);
+  const report = state.reportWarDiagnostics.find((row) => String(row.memberId) === memberId);
+  const attempts = state.reportAttackDetails.filter((attack) =>
+    attack.attackerId === memberId && attack.isWarHit && attack.isHitAttempt);
+  const successful = attempts.filter((attack) => attack.counted).length;
+  const lines = [
+    `Torn report hits: ${member.warHits}`,
+    `Attack-history attempts: ${attempts.length}`,
+    `Attack-history successes: ${successful}`,
+    `Attack-history failed: ${attempts.length - successful}`,
+    "",
+    "Payout uses Torn report hits"
+  ];
+  if (report) lines.push(`Report reference: ${Number.parseInt(report.attacks, 10) || 0}`);
+  if (!state.reportHistoryLoaded) lines.push("", "Outcomes unavailable", "Attack history not loaded");
+  else lines.push(...reportUnsuccessfulOutcomes(attempts));
+  return lines.join("\n");
+}
+
+function reportChainTooltip(member) {
+  const memberId = String(member.id);
+  const reportRows = state.reportChainDiagnostics.filter((row) => String(row.memberId) === memberId);
+  const reportAttacks = reportRows.reduce((sum, row) => sum + (Number.parseInt(row.chainReportAttacks, 10) || 0), 0);
+  const reportWar = reportRows.reduce((sum, row) => sum + (Number.parseInt(row.chainReportWar, 10) || 0), 0);
+  const reportPayoutHits = reportRows.reduce((sum, row) => sum + (Number.parseInt(row.chainHitsForPayout, 10) || 0), 0);
+  const chainAttempts = state.reportAttackDetails.filter((attack) =>
+    attack.attackerId === memberId && attack.chainId && attack.isHitAttempt);
+  const warAttempts = chainAttempts.filter((attack) => attack.isWarHit);
+  const failedWarAttempts = warAttempts.filter((attack) => !attack.counted);
+  const failedChainAttempts = chainAttempts.filter((attack) => attack.isChainHit && !attack.counted);
+  const payableChainHits = chainAttempts.filter((attack) => attack.isChainHit && attack.payable);
+  const lines = [
+    `Attempts: ${chainAttempts.length}`,
+    `War: ${warAttempts.length} (${warAttempts.filter((attack) => attack.counted).length} success)`,
+    `Failed war: ${failedWarAttempts.length} (${state.reportFilterSummary?.successfulHitsOnly ? "excluded" : "included"})`,
+    `Failed chain: ${failedChainAttempts.length} (${state.reportFilterSummary?.successfulHitsOnly ? "excluded" : "included"})`,
+    `Payable chain: ${payableChainHits.length}`,
+    `Displayed: ${member.chainHits}`,
+    `Payout: ${state.reportFilterSummary?.successfulHitsOnly ? "successful only" : "failed included"}`,
+    "",
+    `Report attacks: ${reportAttacks}`,
+    `Report war: ${reportWar}`,
+    `Report chain hits: ${reportPayoutHits}`
+  ];
+  if (!state.reportHistoryLoaded) lines.push("", "Outcomes unavailable", "Attack history not loaded");
+  const chainIds = new Set([
+    ...reportRows.map((row) => String(row.chainId)),
+    ...chainAttempts.map((attack) => String(attack.chainId))
+  ]);
+  for (const chainId of chainIds) {
+    const attempts = chainAttempts.filter((attack) => String(attack.chainId) === chainId);
+    const wars = attempts.filter((attack) => attack.isWarHit);
+    const failed = attempts.filter((attack) => attack.isChainHit && !attack.counted);
+    const payable = attempts.filter((attack) => attack.isChainHit && attack.payable);
+    const report = reportRows.find((row) => String(row.chainId) === chainId);
+    lines.push("", `#${chainId}`, `Payable: ${payable.length}`);
+    if (wars.length) lines.push(`War: ${wars.length}`);
+    if (failed.length) lines.push(`Failed: ${failed.length}`);
+    if (report) lines.push(`Report: ${Number.parseInt(report.chainReportAttacks, 10) || 0} total / ${Number.parseInt(report.chainReportWar, 10) || 0} war`);
+    if (state.reportHistoryLoaded) lines.push(...reportUnsuccessfulOutcomes(failed));
+  }
+  return lines.join("\n");
+}
+
+function reportChainMetricTooltip(member, field, label) {
+  const rows = state.reportChainDiagnostics.filter((row) => String(row.memberId) === String(member.id));
+  const total = rows.reduce((sum, row) => sum + (Number.parseFloat(row[field]) || 0), 0);
+  const value = field === "respect" ? total.toFixed(2) : String(total);
+  const lines = [`${label}: ${value}`];
+  for (const row of rows) {
+    const rowValue = Number.parseFloat(row[field]) || 0;
+    if (rowValue) lines.push(`#${row.chainId}: ${field === "respect" ? rowValue.toFixed(2) : rowValue}`);
+  }
+  return lines.join("\n");
+}
+
+function reportPaycheckTooltip(member, rates) {
+  return [
+    `Paycheck: ${money(member.finalPay)}`,
+    `Direct: ${money(member.basePay)}`,
+    "",
+    `War: ${member.warHits} × ${money(rates.war)} = ${money(member.warHits * rates.war)}`,
+    `Chain: ${member.chainHits} × ${money(rates.chain)} = ${money(member.chainHits * rates.chain)}`,
+    "",
+    `Retal: ${member.retals} × ${money(rates.retal)} = ${money(member.retals * rates.retal)}`,
+    `Assist: ${member.assists} × ${money(rates.assist)} = ${money(member.assists * rates.assist)}`,
+    `Respect: ${member.respect.toFixed(2)} × ${money(rates.respect)} = ${money(member.respect * rates.respect)}`,
+    "",
+    `Pool: ${money(member.poolShare)}`
+  ].join("\n");
+}
+
 function renderOfficialReportPayout() {
   const grossPool = reportMoney("pool");
   const cutPct = Math.min(100, Math.max(0, num("cut", 0)));
@@ -1700,7 +1805,11 @@ function renderOfficialReportPayout() {
     respect: reportMoney("rRespect")
   };
   const includeWarHitsInChainBonus = $("optDualPay").checked;
-  const members = Object.values(state.reportStats).map((m) => ({ ...m })).filter((m) =>
+  const members = Object.values(state.reportStats).map((m) => ({
+    ...m,
+    warHits: m.warReportHits,
+    chainHits: includeWarHitsInChainBonus ? m.chainHitsIncludingWar : m.chainReportHits
+  })).filter((m) =>
     m.warHits || m.warScore || m.chainHits || m.retals || m.assists || m.respect
   );
   let totalMetric = 0, baseTotal = 0;
@@ -1742,31 +1851,47 @@ function renderOfficialReportPayout() {
     h("div", null, h("div", { class: "k" }, "Total paid (rounded)"), h("div", { class: "v" }, money(totalPaid)))
   );
 
-  const head = h("tr", null, ...["Member", "War hits", "War score", "Chain hits", "Retals", "Assists", "Respect", "Base", "Pool share", "Total pay"].map((x) => h("th", null, x)));
+  const head = h("tr", null, ...["Member", "War Hits", "War Score", "Chain Hits", "Retals", "Assists", "Respect", "Total Paycheck", "Breakdown"].map((x) => h("th", null, x)));
   const body = h("tbody");
   for (const m of members) {
-    const memberDetails = state.reportAttackDetails.filter((attack) => attack.attackerId === m.id);
-    const warDetails = memberDetails.filter((attack) => attack.isWarHit && attack.isHitAttempt);
-    const chainDetails = memberDetails.filter((attack) => attack.isChainHit && attack.isHitAttempt);
-    const warReportCount = m.warReportHits;
-    const chainReportCount = includeWarHitsInChainBonus ? m.chainHitsIncludingWar : m.chainReportHits;
-    const warTitle = `Attack history: ${warDetails.length} hit attempts, ${warDetails.filter((attack) => attack.counted).length} successful. Ranked-war report: ${warReportCount}.`;
-    const chainTitle = `Attack history: ${chainDetails.length} hit attempts, ${chainDetails.filter((attack) => attack.counted).length} successful. Chain report under current dual-pay setting: ${chainReportCount}.`;
-    const payTitle = `${m.warHits} war hits × ${money(rates.war)} + ${m.chainHits} chain hits × ${money(rates.chain)} + ${m.retals} retals × ${money(rates.retal)} + ${m.assists} assists × ${money(rates.assist)} + ${m.respect.toLocaleString("en-US", { maximumFractionDigits: 2 })} respect × ${money(rates.respect)}.`;
+    const parts = [];
+    if (m.warHits > 0) {
+      const warPay = rates.war > 0 ? ` (${money(m.warHits * rates.war)})` : "";
+      parts.push(`${m.warHits} War Hits${warPay}`);
+    }
+    if (m.chainHits > 0 && rates.chain > 0) parts.push(`${m.chainHits} Chain (${money(m.chainHits * rates.chain)})`);
+    if (m.retals > 0 && rates.retal > 0) parts.push(`${m.retals} Retal (${money(m.retals * rates.retal)})`);
+    if (m.assists > 0 && rates.assist > 0) parts.push(`${m.assists} Assist (${money(m.assists * rates.assist)})`);
+    if (m.respect > 0 && rates.respect > 0) parts.push(`${m.respect.toFixed(2)} Resp (${money(m.respect * rates.respect)})`);
+    if (m.poolShare !== 0) parts.push(`${m.poolShare < 0 ? "Pool Deduction" : "Pool Share"} (${money(m.poolShare)})`);
+    const explanation = parts.length ? parts.join(" + ") : "No payable actions";
     body.append(h("tr", null,
       h("td", { class: "name" }, m.name, h("small", null, "[" + m.id + "]")),
-      h("td", { class: "n report-metric", title: warTitle }, String(m.warHits)),
-      h("td", { class: "n" }, m.warScore.toLocaleString("en-US", { maximumFractionDigits: 2 })),
-      h("td", { class: "n report-metric", title: chainTitle }, String(m.chainHits)),
-      h("td", { class: "n" }, String(m.retals)),
-      h("td", { class: "n" }, String(m.assists)),
-      h("td", { class: "n" }, m.respect.toLocaleString("en-US", { maximumFractionDigits: 2 })),
-      h("td", { class: "n report-metric", title: payTitle }, money(m.basePay)),
-      h("td", { class: "n", title: basis === "none" ? "Remainder split is disabled." : `${m.poolShare ? money(m.poolShare) : "$0.00"} remainder share, using ${basis}.` }, money(m.poolShare)),
-      h("td", { class: "n", title: `Base pay ${money(m.basePay)} plus pool share ${money(m.poolShare)}.` }, money(m.finalPay))
+      h("td", { class: "n report-metric", title: reportWarTooltip(m) }, String(m.warHits)),
+      h("td", { class: "n report-metric", title: "Score: " + m.warScore.toFixed(2) + "\nRanked-war report" }, m.warScore.toLocaleString("en-US", { maximumFractionDigits: 2 })),
+      h("td", { class: "n report-metric", title: reportChainTooltip(m) }, String(m.chainHits)),
+      h("td", { class: "n report-metric", title: reportChainMetricTooltip(m, "retaliation", "Retaliations") }, String(m.retals)),
+      h("td", { class: "n report-metric", title: reportChainMetricTooltip(m, "assists", "Assists") }, String(m.assists)),
+      h("td", { class: "n report-metric", title: reportChainMetricTooltip(m, "respect", "Respect") }, m.respect.toLocaleString("en-US", { maximumFractionDigits: 2 })),
+      h("td", { class: "n report-metric", title: reportPaycheckTooltip(m, rates) }, money(m.finalPay)),
+      h("td", { class: "breakdown" }, explanation)
     ));
   }
-  $("reportLedger").replaceChildren(h("table", null, h("thead", null, head), body));
+  const totalsRow = h("tr", { style: "font-weight:600; border-top:2px solid var(--line)" },
+    h("td", null, h("strong", null, "Totals")),
+    ...[
+      String(total("warHits")),
+      total("warScore").toLocaleString("en-US", { maximumFractionDigits: 2 }),
+      String(total("chainHits")),
+      String(total("retals")),
+      String(total("assists")),
+      total("respect").toLocaleString("en-US", { maximumFractionDigits: 2 }),
+      money(totalPaid)
+    ].map((value) => h("td", { class: "n" }, value)),
+    h("td", { class: "breakdown" }, "All active members")
+  );
+  const foot = h("tfoot", null, totalsRow);
+  $("reportLedger").replaceChildren(h("table", null, h("thead", null, head), body, foot));
   const difference = Math.round(totalPaid - memberPool);
   if (baseTotal > memberPool) {
     $("reportLedger").append(h("p", { class: "note", style: "color:var(--bad)" },
@@ -1782,14 +1907,42 @@ function renderOfficialReportPayout() {
 
   const filterSummary = state.reportFilterSummary;
   if (filterSummary) {
-    const differenceInAttempts = filterSummary.eligibleHits - filterSummary.reportAttemptCount;
-    const isMismatch = differenceInAttempts !== 0;
+    const failedHits = filterSummary.eligibleHits - filterSummary.successfulHits;
+    const warOk = filterSummary.historyWarHits === filterSummary.reportWarHits;
+    const chainOk = filterSummary.historyChainHits === filterSummary.reportChainHits;
     $("reportLedger").append(h("p", {
       class: "note",
-      style: isMismatch ? "color:var(--bad)" : ""
-    }, `${filterSummary.successfulHits} successful, ${filterSummary.eligibleHits - filterSummary.successfulHits} unsuccessful of ${filterSummary.eligibleHits} hit attempts. ${filterSummary.successfulHitsOnly ? "Unsuccessful attacks are excluded" : "Unsuccessful hit attempts are included"} in payout. Report reference: ${filterSummary.reportAttemptCount} attacks.${isMismatch ? ` These totals do not reconcile (difference ${differenceInAttempts > 0 ? "+" : ""}${differenceInAttempts}); check attack-history coverage and report windows. Payout uses the attack-history counts.` : " The totals reconcile."}`));
+      style: warOk && chainOk ? "" : "color:#fbbf24"
+    }, `${filterSummary.successfulHits} successful, ${failedHits} failed of ${filterSummary.eligibleHits} hit attempts. ${filterSummary.successfulHitsOnly ? "Failed hits excluded" : "Failed hits included"}. War: ${filterSummary.historyWarHits} in history vs ${filterSummary.reportWarHits} in report${warOk ? "" : " (mismatch)"}. Chain: ${filterSummary.historyChainHits} in history vs ${filterSummary.reportChainHits} in chain reports${chainOk ? "" : " (mismatch)"}.`));
+  }
+  if (state.reportChainWarnings.length) {
+    $("reportLedger").append(h("p", { class: "note", style: "color:#fbbf24" }, state.reportChainWarnings.join(" ")));
   }
   renderReportAttackBreakdown($("reportLedger"));
+  renderReportSourceLinks($("reportLedger"));
+}
+
+function renderReportSourceLinks(container) {
+  const entries = [];
+  if (state.reportSourceRankId) {
+    entries.push({
+      label: `Ranked War #${state.reportSourceRankId}`,
+      url: `https://www.torn.com/war.php?step=rankreport&rankID=${encodeURIComponent(state.reportSourceRankId)}`
+    });
+  }
+  for (const chainId of state.reportSourceChainIds) {
+    entries.push({
+      label: `Chain #${chainId}`,
+      url: `https://www.torn.com/war.php?step=chainreport&chainID=${encodeURIComponent(chainId)}`
+    });
+  }
+  if (!entries.length) return;
+  const line = h("p", { class: "note" }, h("strong", null, "Sources:"));
+  entries.forEach((entry, index) => {
+    if (index > 0) line.append(" · ");
+    line.append(h("a", { href: entry.url, target: "_blank", rel: "noopener noreferrer" }, entry.label));
+  });
+  container.append(line);
 }
 
 function renderReportAttackBreakdown(container) {
@@ -1875,9 +2028,8 @@ function exportOfficialChainDiagnostics() {
     groups.get(reportKey).push(row);
   }
   const columns = ["rankId", "chainId", "memberId", "memberName", "warReportStart", "warReportEnd",
-    "rankedWarAttacks", "warHitsForPayout", "successfulWarHits", "rankedWarScore",
-    "chainReportAttacks", "chainReportWar", "chainHitsReportedForPayout", "chainHitsForPayout",
-    "successfulChainHits", "chainHitsIncludingWar", "assists", "retaliation", "respect"];
+    "rankedWarAttacks", "rankedWarScore", "chainReportAttacks", "chainReportWar", "chainHitsForPayout",
+    "successfulChainHits", "assists", "retaliation", "respect"];
   for (const rows of groups.values()) {
     const csv = [columns.map(csvCell).join(","), ...rows.map((row) =>
       columns.map((column) => csvCell(row[column])).join(","))];
@@ -1887,7 +2039,7 @@ function exportOfficialChainDiagnostics() {
 
 function exportOfficialWarReport() {
   if (!state.reportWarDiagnostics.length) return;
-  const columns = ["rankId", "factionId", "memberId", "memberName", "warReportStart", "warReportEnd", "attacks", "warHitsForPayout", "successfulWarHits", "score"];
+  const columns = ["rankId", "factionId", "memberId", "memberName", "warReportStart", "warReportEnd", "attacks", "successfulWarHits", "score"];
   const csv = [columns.map(csvCell).join(","),
     ...state.reportWarDiagnostics.map((row) => columns.map((column) => csvCell(row[column])).join(","))];
   downloadReportCsv(`Faction_Ranked_War_${state.reportWarDiagnostics[0].rankId}_Report.csv`, csv);
@@ -1937,7 +2089,7 @@ $("addPreset").addEventListener("click", () => {
   else if (reportId) $("reportRankId").value = reportId;
 });
 $("addBlank").addEventListener("click", () => { state.periods.push({ label: "", from: 0, to: 0, kind: "war" }); renderPeriods(); });
-["wWar", "wOutside", "wChain", "wAssist", "pool", "cut", "cutFixed", "rWar", "rOutside", "rChain", "rAssist", "rRetal", "rRespect", "rounding", "optSuccess", "optAssistWar", "factionId"].forEach((id) => $(id).addEventListener("input", () => { if (state.attacks.length) render(); }));
+["wWar", "wChain", "wAssist", "pool", "cut", "cutFixed", "rWar", "rChain", "rAssist", "rRetal", "rRespect", "rounding", "optSuccess", "optAssistWar", "factionId"].forEach((id) => $(id).addEventListener("input", () => { if (state.attacks.length) render(); }));
 $("clearKey").addEventListener("click", () => { $("apiKey").value = ""; });
 window.addEventListener("pagehide", () => { $("apiKey").value = ""; });
 try {
